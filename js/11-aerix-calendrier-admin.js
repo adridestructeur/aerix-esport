@@ -53,6 +53,10 @@
             snap.forEach(function (doc) { const data = doc.data(); if (data) { data.id = data.id || doc.id; events.push(data); } });
             if (status) status.textContent = events.length + " manche(s) chargée(s).";
             renderList();
+            if (events.length === 0 && !window.__aerixCalAutoImporting) {
+                window.__aerixCalAutoImporting = true;
+                adminCalAutoImport().finally(function () { window.__aerixCalAutoImporting = false; });
+            }
         } catch (e) {
             console.error(e);
             if (status) status.textContent = "Erreur de chargement (règles Firestore ?).";
@@ -231,6 +235,57 @@
     window.renderAdminCalendar = function () {
         if (!hasAccess()) return;
         loadEvents();
+    };
+
+    async function adminCalAutoImport() {
+        const d = db();
+        const data = window.AERIX_WEC_2027;
+        if (!d || !data || !Array.isArray(data.events) || !data.events.length) return;
+        try {
+            for (let i = 0; i < data.events.length; i++) {
+                const src = data.events[i];
+                const doc = {};
+                Object.keys(src).forEach(function (k) { doc[k] = src[k]; });
+                if (!doc.image) doc.image = "";
+                await d.collection(COLLECTION).doc(doc.id).set(doc);
+            }
+            toast(data.events.length + " manche(s) importée(s) automatiquement.", "success");
+            await loadEvents();
+        } catch (e) {
+            console.error(e);
+        }
+    }
+    window.adminCalAutoImport = adminCalAutoImport;
+
+    window.adminCalImportDefaults = async function () {
+        if (!hasAccess()) { toast("Accès refusé.", "error"); return; }
+        const d = db();
+        if (!d) { toast("Firebase indisponible.", "error"); return; }
+        const data = (typeof window !== "undefined" && window.AERIX_WEC_2027) ? window.AERIX_WEC_2027 : null;
+        if (!data || !Array.isArray(data.events) || !data.events.length) {
+            toast("Données statiques introuvables (09-aerix-wec-2027-data.js).", "error");
+            return;
+        }
+        if (!confirm("Importer les " + data.events.length + " manches par défaut dans Firestore ? Les manches déjà présentes (même id) ne seront pas écrasées.")) return;
+        await loadEvents();
+        const existing = new Set(events.map(function (e) { return e.id; }));
+        let added = 0, skipped = 0;
+        try {
+            for (let i = 0; i < data.events.length; i++) {
+                const src = data.events[i];
+                if (existing.has(src.id)) { skipped++; continue; }
+                const doc = {};
+                Object.keys(src).forEach(function (k) { doc[k] = src[k]; });
+                if (!doc.image) doc.image = "";
+                await d.collection(COLLECTION).doc(doc.id).set(doc);
+                added++;
+            }
+            toast(added + " manche(s) importée(s), " + skipped + " déjà présente(s).", "success");
+            await loadEvents();
+        } catch (e) {
+            console.error(e);
+            toast("Échec de l'import (règles Firestore ?).", "error");
+        }
     };
 
     document.addEventListener("DOMContentLoaded", function () {
