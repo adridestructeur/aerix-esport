@@ -1268,6 +1268,8 @@
                     <p id="admin-cal-sync-status" class="text-xs text-gray-500 mb-5">Chargement…</p>
                     <div class="mb-4">
                         <button type="button" onclick="adminCalImportDefaults()" class="text-xs text-gray-500 hover:text-gray-300 underline underline-offset-2">Importer les manches par défaut</button>
+                        <input type="file" id="adminCalImportFile" accept="application/json,.json" class="hidden" onchange="adminCalImportFromFile(this.files && this.files[0])">
+                        <button type="button" onclick="document.getElementById('adminCalImportFile').click()" class="text-xs text-gray-500 hover:text-gray-300 underline underline-offset-2">Importer un fichier JSON</button>
                     </div>
                     <div id="admin-list-calendrier" class="space-y-4"></div>
                 </div>

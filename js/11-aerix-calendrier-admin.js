@@ -242,20 +242,72 @@
         const data = window.AERIX_WEC_2027;
         if (!d || !data || !Array.isArray(data.events) || !data.events.length) return;
         try {
+            let ok = 0, fail = 0, firstErr = null;
             for (let i = 0; i < data.events.length; i++) {
                 const src = data.events[i];
                 const doc = {};
                 Object.keys(src).forEach(function (k) { doc[k] = src[k]; });
                 if (!doc.image) doc.image = "";
-                await d.collection(COLLECTION).doc(doc.id).set(doc);
+                try {
+                    await d.collection(COLLECTION).doc(doc.id).set(doc);
+                    ok++;
+                } catch (e) {
+                    fail++;
+                    if (!firstErr) firstErr = e;
+                    console.error("import fail", doc.id, e);
+                }
             }
-            toast(data.events.length + " manche(s) importée(s) automatiquement.", "success");
+            const msg = ok + " manche(s) importée(s)" + (fail ? ", " + fail + " échec(s)" : "") + ".";
+            toast(msg, fail ? "error" : "success");
+            if (firstErr) console.error(firstErr);
             await loadEvents();
         } catch (e) {
             console.error(e);
+            toast("Erreur import : " + (e && e.message ? e.message : e), "error");
         }
     }
     window.adminCalAutoImport = adminCalAutoImport;
+
+    window.adminCalImportFromFile = async function (file) {
+        if (!file) return;
+        if (!hasAccess()) { toast("Accès refusé.", "error"); return; }
+        const d = db();
+        if (!d) { toast("Firebase indisponible.", "error"); return; }
+        let text;
+        try { text = await file.text(); } catch (e) { toast("Lecture du fichier impossible.", "error"); return; }
+        let parsed;
+        try { parsed = JSON.parse(text); } catch (e) { toast("JSON invalide.", "error"); return; }
+        let list = [];
+        if (Array.isArray(parsed)) list = parsed;
+        else if (parsed && Array.isArray(parsed.events)) list = parsed.events;
+        else if (parsed && typeof parsed === "object") list = [parsed];
+        if (!list.length) { toast("Aucune manche trouvée dans le fichier.", "error"); return; }
+        await loadEvents();
+        const existing = new Set(events.map(function (e) { return e.id; }));
+        let added = 0, skipped = 0, failed = 0, firstErr = null;
+        for (let i = 0; i < list.length; i++) {
+            const src = list[i];
+            if (!src || !src.id) { failed++; continue; }
+            if (existing.has(src.id)) { skipped++; continue; }
+            const doc = {};
+            Object.keys(src).forEach(function (k) { doc[k] = src[k]; });
+            if (!doc.image) doc.image = "";
+            try {
+                await d.collection(COLLECTION).doc(doc.id).set(doc);
+                added++;
+            } catch (e) {
+                failed++;
+                if (!firstErr) firstErr = e;
+                console.error("import fail", src.id, e);
+            }
+        }
+        const msg = added + " manche(s) importée(s), " + skipped + " déjà présente(s)" + (failed ? ", " + failed + " échec(s)" : "") + ".";
+        toast(msg, failed ? "error" : "success");
+        if (firstErr) console.error(firstErr);
+        await loadEvents();
+        const input = document.getElementById("adminCalImportFile");
+        if (input) input.value = "";
+    };
 
     window.adminCalImportDefaults = async function () {
         if (!hasAccess()) { toast("Accès refusé.", "error"); return; }
@@ -266,10 +318,9 @@
             toast("Données statiques introuvables (09-aerix-wec-2027-data.js).", "error");
             return;
         }
-        if (!confirm("Importer les " + data.events.length + " manches par défaut dans Firestore ? Les manches déjà présentes (même id) ne seront pas écrasées.")) return;
         await loadEvents();
         const existing = new Set(events.map(function (e) { return e.id; }));
-        let added = 0, skipped = 0;
+        let added = 0, skipped = 0, failed = 0, firstErr = null;
         try {
             for (let i = 0; i < data.events.length; i++) {
                 const src = data.events[i];
@@ -277,14 +328,22 @@
                 const doc = {};
                 Object.keys(src).forEach(function (k) { doc[k] = src[k]; });
                 if (!doc.image) doc.image = "";
-                await d.collection(COLLECTION).doc(doc.id).set(doc);
-                added++;
+                try {
+                    await d.collection(COLLECTION).doc(doc.id).set(doc);
+                    added++;
+                } catch (e) {
+                    failed++;
+                    if (!firstErr) firstErr = e;
+                    console.error("import fail", src.id, e);
+                }
             }
-            toast(added + " manche(s) importée(s), " + skipped + " déjà présente(s).", "success");
+            const msg = added + " manche(s) importée(s), " + skipped + " déjà présente(s)" + (failed ? ", " + failed + " échec(s)" : "") + ".";
+            toast(msg, failed ? "error" : "success");
+            if (firstErr) console.error(firstErr);
             await loadEvents();
         } catch (e) {
             console.error(e);
-            toast("Échec de l'import (règles Firestore ?).", "error");
+            toast("Échec de l'import (règles Firestore ?) : " + (e && e.message ? e.message : e), "error");
         }
     };
 
