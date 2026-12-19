@@ -99,6 +99,7 @@
     <link rel="stylesheet" href="css/main.css?v=c01cd251">
     <!-- Tailwind CSS compilé localement (remplace le CDN cdn.tailwindcss.com) -->
     <link rel="stylesheet" href="tailwind.css?v=8419e78d">
+    <link rel="stylesheet" href="css/calendrier.css?v=150cd276">
 
 
 
@@ -244,6 +245,7 @@
                 <button id="nav-effectifs" data-site-nav-label="effectifs" onclick="navigate('effectifs')" class="nav-btn hover:text-white" data-i18n="nav_effectifs">Effectifs</button>
                 <button id="nav-palmares" data-site-nav-label="palmares" onclick="navigate('palmares')" class="nav-btn hover:text-white" data-i18n="nav_palmares">Palmarès</button>
                 <button id="nav-competition" data-site-nav-label="competition" onclick="navigate('competition')" class="nav-btn hover:text-white" data-i18n="nav_competition">Compétition</button>
+                <button id="nav-calendrier" onclick="navigate('calendrier')" class="nav-btn hover:text-white" data-i18n="nav_calendrier">Calendrier</button>
                 <button id="nav-tournoi" data-site-nav-label="tournoi" onclick="navigate('tournoi')" class="nav-btn hover:text-white">Tournoi</button>
                 <button id="nav-performance" data-site-nav-label="performance" onclick="navigate('performance')" class="nav-btn hover:text-white" data-i18n="nav_performance">Performance</button>
                 <button id="nav-partenaires" data-site-nav-label="partenaires" onclick="navigate('partenaires')" class="nav-btn hover:text-white" data-i18n="nav_partenaires">Partenaires</button>
@@ -301,6 +303,7 @@
             <button onclick="navigate('effectifs'); closeMobileMenu();" data-site-nav-label="effectifs" class="text-left py-3 px-4 rounded-xl text-sm font-bold text-gray-300 hover:text-white bg-white/5 border border-white/5 transition" data-i18n="nav_effectifs">Effectifs</button>
             <button onclick="navigate('palmares'); closeMobileMenu();" data-site-nav-label="palmares" class="text-left py-3 px-4 rounded-xl text-sm font-bold text-gray-300 hover:text-white bg-white/5 border border-white/5 transition" data-i18n="nav_palmares">Palmarès</button>
             <button onclick="navigate('competition'); closeMobileMenu();" data-site-nav-label="competition" class="text-left py-3 px-4 rounded-xl text-sm font-bold text-gray-300 hover:text-white bg-white/5 border border-white/5 transition" data-i18n="nav_competition">Compétition</button>
+            <button onclick="navigate('calendrier'); closeMobileMenu();" data-page-id="calendrier" data-i18n="nav_calendrier" class="text-left py-3 px-4 rounded-xl text-sm font-bold text-gray-300 hover:text-white bg-white/5 border border-white/5 transition">Calendrier</button>
             <button onclick="navigate('tournoi'); closeMobileMenu();" data-site-nav-label="tournoi" class="text-left py-3 px-4 rounded-xl text-sm font-bold text-gray-300 hover:text-white bg-white/5 border border-white/5 transition">Tournoi</button>
             <button onclick="navigate('performance'); closeMobileMenu();" data-site-nav-label="performance" class="text-left py-3 px-4 rounded-xl text-sm font-bold text-gray-300 hover:text-white bg-white/5 border border-white/5 transition" data-i18n="nav_performance">Performance</button>
             <button onclick="navigate('partenaires'); closeMobileMenu();" data-site-nav-label="partenaires" class="text-left py-3 px-4 rounded-xl text-sm font-bold text-gray-300 hover:text-white bg-white/5 border border-white/5 transition" data-i18n="nav_partenaires">Partenaires</button>
@@ -394,6 +397,7 @@
                     <div id="upcoming-events" class="space-y-3">
                         <p class="text-sm text-gray-500">Aucun événement à venir pour le moment.</p>
                     </div>
+                    <button type="button" onclick="navigate('calendrier')" class="cal-home-link" data-i18n="cal_open">Voir le calendrier complet</button>
                 </section>
 
                 <section class="glass-panel p-7 rounded-3xl overflow-hidden">
@@ -488,6 +492,11 @@
                 <div class="flex items-center justify-between gap-4 mb-6"><div><div id="competition-archive-kicker" class="text-xs font-bold text-aerix-purple uppercase tracking-widest">Archives</div><h4 id="competition-archive-title" class="text-2xl font-black text-white mt-1">Historique des événements</h4><p id="competition-archive-desc" class="text-xs text-gray-500 mt-1">Les événements passés restent consultables tant qu'ils ne sont pas supprimés de l'administration.</p></div><span id="competition-archive-count" class="text-xs text-gray-500"></span></div>
                 <div id="competition-archive" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
             </section>
+        </main>
+
+        <!-- CALENDRIER WEC 2027 -->
+        <main id="page-calendrier" class="page-view px-6 max-w-7xl mx-auto">
+            <div id="aerix-calendar-root" class="cal-root"></div>
         </main>
 
         <!-- PAGE TOURNOI -->
@@ -1913,6 +1922,8 @@
 <script src="js/06-aerix-appearance-js.js?v=ddb2c5f2" defer></script>
 <script src="js/07-aerix-polls-js.js?v=a2577fc7" defer></script>
 <script src="js/08-aerix-audit-2026-12-js.js?v=a05f7f7c" defer></script>
+<script src="js/09-aerix-wec-2027-data.js?v=7930a6c2" defer></script>
+<script src="js/10-aerix-calendrier.js?v=7468211f" defer></script>
 </body>
 </html>
 

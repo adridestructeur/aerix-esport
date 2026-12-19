@@ -1,0 +1,578 @@
+/* ============================================================
+   AERIX — Onglet Calendrier (WEC 2027)
+   ============================================================ */
+.cal-root {
+    --cal-purple: #8b5cf6;
+    --cal-purple-soft: #a78bfa;
+    --cal-amber: #f59e0b;
+    --cal-green: #10b981;
+    --cal-cyan: #22d3ee;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+/* ---------- En-tête de page ---------- */
+.cal-header {
+    text-align: center;
+    max-width: 760px;
+    margin: 0 auto 0.4rem;
+}
+.cal-kicker {
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: var(--cal-purple-soft);
+    margin-bottom: 0.7rem;
+}
+.cal-title {
+    font-size: clamp(2.2rem, 6vw, 3.6rem);
+    line-height: 1.02;
+    font-weight: 900;
+    color: #fff;
+    letter-spacing: -0.02em;
+}
+.cal-title span {
+    color: var(--cal-purple-soft);
+}
+.cal-subtitle {
+    color: #9ca3af;
+    font-size: 0.95rem;
+    line-height: 1.6;
+    margin-top: 0.9rem;
+}
+
+/* ---------- Bandeau de précision ---------- */
+.cal-notice {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.85rem 1rem;
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    background: rgba(245, 158, 11, 0.08);
+    border-radius: 1rem;
+    color: #fcd34d;
+    font-size: 0.78rem;
+    font-weight: 600;
+    line-height: 1.45;
+}
+.cal-notice .cal-ico {
+    flex: none;
+}
+
+/* ---------- Bandeau « prochaine endurance » ---------- */
+.cal-hero {
+    position: relative;
+    overflow: hidden;
+    border-radius: 1.75rem;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: linear-gradient(135deg, rgba(18, 16, 34, 0.96), rgba(9, 9, 14, 0.98));
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+    min-height: 340px;
+    display: flex;
+    align-items: stretch;
+}
+.cal-hero::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+        radial-gradient(circle at 78% 40%, rgba(139, 92, 246, 0.35), transparent 55%),
+        radial-gradient(circle at 10% 100%, rgba(34, 211, 238, 0.12), transparent 45%);
+    pointer-events: none;
+}
+.cal-hero-visual {
+    position: absolute;
+    inset: 0 0 0 35%;
+    opacity: 0.72;
+    pointer-events: none;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 35%);
+    mask-image: linear-gradient(90deg, transparent, #000 35%);
+}
+.cal-hero-visual svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+.cal-hero-visual img.cal-hero-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+.cal-hero-content {
+    position: relative;
+    z-index: 2;
+    padding: 2rem 2rem 1.8rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    max-width: 70%;
+}
+.cal-hero-top {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    align-items: center;
+}
+.cal-hero-kicker {
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--cal-purple-soft);
+}
+.cal-hero-title {
+    font-size: clamp(1.7rem, 4.5vw, 2.7rem);
+    font-weight: 900;
+    color: #fff;
+    line-height: 1.05;
+}
+.cal-hero-circuit {
+    color: #d1d5db;
+    font-size: 0.86rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+}
+.cal-hero-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem 0.6rem;
+    margin-top: 0.35rem;
+}
+.cal-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.3rem 0.65rem;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.05);
+    color: #e5e7eb;
+    font-size: 0.72rem;
+    font-weight: 700;
+}
+
+/* ---------- Compte à rebours ---------- */
+.cal-cd-wrap {
+    margin-top: 0.8rem;
+}
+.cal-cd-label {
+    font-size: 0.64rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--cal-purple-soft);
+    font-weight: 800;
+    margin-bottom: 0.45rem;
+}
+.cal-cd {
+    display: flex;
+    gap: 0.5rem;
+}
+.cal-cd-box {
+    min-width: 62px;
+    padding: 0.55rem 0.5rem 0.45rem;
+    border-radius: 0.9rem;
+    background: rgba(0, 0, 0, 0.45);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    text-align: center;
+}
+.cal-cd-box b {
+    display: block;
+    font-size: 1.45rem;
+    line-height: 1;
+    font-weight: 900;
+    color: #fff;
+    font-variant-numeric: tabular-nums;
+}
+.cal-cd-box small {
+    display: block;
+    margin-top: 0.25rem;
+    font-size: 0.56rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: #9ca3af;
+    font-weight: 700;
+}
+
+/* ---------- Badges ---------- */
+.cal-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.28rem 0.62rem;
+    border-radius: 999px;
+    font-size: 0.62rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    border: 1px solid transparent;
+}
+.cal-badge::before {
+    content: "";
+    width: 0.4rem;
+    height: 0.4rem;
+    border-radius: 999px;
+    background: currentColor;
+    box-shadow: 0 0 8px currentColor;
+}
+.cal-badge.tbc {
+    color: #fbbf24;
+    background: rgba(245, 158, 11, 0.12);
+    border-color: rgba(245, 158, 11, 0.35);
+}
+.cal-badge.confirmed {
+    color: #34d399;
+    background: rgba(16, 185, 129, 0.12);
+    border-color: rgba(16, 185, 129, 0.35);
+}
+.cal-badge.live {
+    color: #a78bfa;
+    background: rgba(139, 92, 246, 0.16);
+    border-color: rgba(139, 92, 246, 0.45);
+}
+.cal-badge.done {
+    color: #9ca3af;
+    background: rgba(156, 163, 175, 0.1);
+    border-color: rgba(156, 163, 175, 0.25);
+}
+
+/* ---------- Filtres ---------- */
+.cal-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.8rem 1.4rem;
+    align-items: center;
+    justify-content: space-between;
+}
+.cal-filter-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+}
+.cal-filter-btn {
+    padding: 0.45rem 0.85rem;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.04);
+    color: #9ca3af;
+    font-size: 0.7rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+.cal-filter-btn:hover {
+    color: #fff;
+    border-color: rgba(167, 139, 250, 0.5);
+}
+.cal-filter-btn[aria-pressed="true"] {
+    color: #fff;
+    background: rgba(139, 92, 246, 0.22);
+    border-color: rgba(167, 139, 250, 0.65);
+    box-shadow: 0 0 18px rgba(139, 92, 246, 0.25);
+}
+
+/* ---------- Timeline ---------- */
+.cal-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+.cal-item {
+    display: grid;
+    grid-template-columns: 58px minmax(0, 1fr);
+    gap: 1rem;
+}
+.cal-rail {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+.cal-item:not(:last-child) .cal-rail::after {
+    content: "";
+    position: absolute;
+    top: 46px;
+    bottom: -1.25rem;
+    width: 2px;
+    background: linear-gradient(180deg, rgba(139, 92, 246, 0.55), rgba(139, 92, 246, 0.06));
+}
+.cal-node {
+    position: relative;
+    z-index: 1;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #0d0c14;
+    border: 1px solid rgba(139, 92, 246, 0.5);
+    color: #c4b5fd;
+    font-size: 0.72rem;
+    font-weight: 900;
+    box-shadow: 0 0 18px rgba(139, 92, 246, 0.25);
+}
+.cal-item.is-past .cal-node {
+    opacity: 0.5;
+    border-color: rgba(255, 255, 255, 0.15);
+    color: #9ca3af;
+    box-shadow: none;
+}
+
+/* ---------- Carte d'une manche ---------- */
+.cal-card {
+    position: relative;
+    display: grid;
+    grid-template-columns: 210px minmax(0, 1fr);
+    gap: 1rem;
+    align-items: stretch;
+    padding: 0.75rem;
+    border-radius: 1.35rem;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02) 52%, rgba(139, 92, 246, 0.05));
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+    overflow: hidden;
+    transition: border-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease, opacity 0.25s ease;
+}
+.cal-card:hover {
+    border-color: rgba(167, 139, 250, 0.45);
+    box-shadow: 0 14px 38px rgba(0, 0, 0, 0.4), 0 0 24px rgba(139, 92, 246, 0.12);
+    transform: translateY(-2px);
+}
+.cal-visual {
+    position: relative;
+    border-radius: 1rem;
+    overflow: hidden;
+    min-height: 130px;
+    background: #0a0a0f;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.cal-visual svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+.cal-visual img.cal-card-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+.cal-card-body {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    padding: 0.35rem 0.5rem 0.35rem 0.1rem;
+    min-width: 0;
+}
+.cal-card-top {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    align-items: center;
+}
+.cal-round-tag {
+    font-size: 0.62rem;
+    font-weight: 900;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--cal-purple-soft);
+}
+.cal-card-title {
+    font-size: 1.18rem;
+    font-weight: 800;
+    color: #fff;
+    line-height: 1.2;
+}
+.cal-card-circuit {
+    font-size: 0.78rem;
+    color: #9ca3af;
+}
+.cal-card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.85rem;
+    align-items: center;
+    font-size: 0.73rem;
+    color: #d1d5db;
+    font-weight: 600;
+    margin-top: auto;
+    padding-top: 0.35rem;
+}
+.cal-meta-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+.cal-flag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+.cal-flag img {
+    width: 1.15rem;
+    height: auto;
+    border-radius: 2px;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.15);
+}
+.cal-ico {
+    flex: none;
+    opacity: 0.85;
+}
+.cal-ics {
+    align-self: flex-start;
+    margin-top: 0.35rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.42rem 0.7rem;
+    border-radius: 0.7rem;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.05);
+    color: #e5e7eb;
+    font-size: 0.68rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+.cal-ics:hover {
+    background: rgba(139, 92, 246, 0.2);
+    border-color: rgba(167, 139, 250, 0.55);
+    color: #fff;
+}
+.cal-item.is-past .cal-card {
+    opacity: 0.62;
+}
+.cal-item.is-past .cal-visual {
+    filter: grayscale(0.35);
+}
+.cal-item.is-live .cal-card {
+    border-color: rgba(167, 139, 250, 0.6);
+    box-shadow: 0 0 0 1px rgba(167, 139, 250, 0.2), 0 16px 44px rgba(0, 0, 0, 0.45), 0 0 32px rgba(139, 92, 246, 0.22);
+}
+
+/* ---------- Point animé du circuit ---------- */
+.cal-track-dot {
+    animation: cal-pulse 2.4s ease-in-out infinite;
+    transform-origin: center;
+    transform-box: fill-box;
+}
+@keyframes cal-pulse {
+    0%, 100% { opacity: 0.4; transform: scale(0.8); }
+    50% { opacity: 1; transform: scale(1.25); }
+}
+
+/* ---------- États vides et pied de page ---------- */
+.cal-empty {
+    padding: 2rem;
+    text-align: center;
+    color: #9ca3af;
+    border: 1px dashed rgba(255, 255, 255, 0.15);
+    border-radius: 1rem;
+    font-size: 0.85rem;
+}
+.cal-foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.5rem;
+    color: #6b7280;
+    font-size: 0.68rem;
+}
+
+/* ---------- Barre de navigation : place pour l'onglet Calendrier ---------- */
+#nav-container .nav-btn {
+    padding-left: 0.68rem;
+    padding-right: 0.68rem;
+}
+
+/* ---------- Lien depuis l'accueil ---------- */
+.cal-home-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-top: 1rem;
+    padding: 0.45rem 0.8rem;
+    border-radius: 0.7rem;
+    border: 1px solid rgba(139, 92, 246, 0.35);
+    background: rgba(139, 92, 246, 0.12);
+    color: #d8c9ff;
+    font-size: 0.7rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+.cal-home-link:hover {
+    background: rgba(139, 92, 246, 0.24);
+    border-color: rgba(167, 139, 250, 0.65);
+    color: #fff;
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 720px) {
+    .cal-hero {
+        min-height: 300px;
+    }
+    .cal-hero-content {
+        max-width: 100%;
+        padding: 1.3rem 1.2rem;
+    }
+    .cal-hero-visual {
+        inset: auto 0 0 0;
+        height: 55%;
+        opacity: 0.32;
+        -webkit-mask-image: linear-gradient(0deg, #000, transparent);
+        mask-image: linear-gradient(0deg, #000, transparent);
+    }
+    .cal-card {
+        grid-template-columns: 1fr;
+    }
+    .cal-visual {
+        aspect-ratio: 16 / 8;
+        min-height: 0;
+    }
+    .cal-item {
+        grid-template-columns: 44px minmax(0, 1fr);
+        gap: 0.65rem;
+    }
+    .cal-node {
+        width: 36px;
+        height: 36px;
+        font-size: 0.66rem;
+    }
+    .cal-item:not(:last-child) .cal-rail::after {
+        top: 40px;
+    }
+    .cal-cd-box {
+        min-width: 0;
+        flex: 1;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cal-track-dot {
+        animation: none;
+    }
+    .cal-card,
+    .cal-ics,
+    .cal-filter-btn,
+    .cal-home-link {
+        transition: none;
+    }
+}

@@ -182,4 +182,18 @@
     <xhtml:link rel="alternate" hreflang="en-GB" href="https://aerix-esport.com/?lang=en&amp;page=shop"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://aerix-esport.com/?lang=fr&amp;page=boutique"/>
   </url>
+  <url>
+    <loc>https://aerix-esport.com/?lang=fr&amp;page=calendrier</loc>
+    <lastmod>2026-12-19</lastmod>
+    <xhtml:link rel="alternate" hreflang="fr-FR" href="https://aerix-esport.com/?lang=fr&amp;page=calendrier"/>
+    <xhtml:link rel="alternate" hreflang="en-GB" href="https://aerix-esport.com/?lang=en&amp;page=calendar"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aerix-esport.com/?lang=fr&amp;page=calendrier"/>
+  </url>
+  <url>
+    <loc>https://aerix-esport.com/?lang=en&amp;page=calendar</loc>
+    <lastmod>2026-12-19</lastmod>
+    <xhtml:link rel="alternate" hreflang="fr-FR" href="https://aerix-esport.com/?lang=fr&amp;page=calendrier"/>
+    <xhtml:link rel="alternate" hreflang="en-GB" href="https://aerix-esport.com/?lang=en&amp;page=calendar"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aerix-esport.com/?lang=fr&amp;page=calendrier"/>
+  </url>
 </urlset>
