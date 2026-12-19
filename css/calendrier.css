@@ -334,7 +334,7 @@
 .cal-card {
     position: relative;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    grid-template-columns: minmax(0, 1fr) 320px;
     gap: 1.1rem;
     align-items: stretch;
     padding: 0.8rem;
@@ -343,7 +343,6 @@
     background: linear-gradient(135deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02) 52%, rgba(139, 92, 246, 0.05));
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
     overflow: hidden;
-    min-height: 250px;
     transition: border-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease, opacity 0.25s ease;
 }
 .cal-card:hover {
