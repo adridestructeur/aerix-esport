@@ -156,10 +156,6 @@
         const startWall = document.getElementById("admin-cal-start").value;
         const endWall = document.getElementById("admin-cal-end").value;
         const id = editId || ("r-" + Date.now());
-        if (!round || !nameFr || !circuit || !startWall || !endWall) {
-            toast("Remplis au moins : manche, nom, circuit, début, fin.", "error");
-            return;
-        }
         const ev = {
             id: id,
             round: round,

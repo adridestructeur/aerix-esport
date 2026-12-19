@@ -14,6 +14,7 @@
     let bound = false;
     let lastRenderNextTs = 0;
     let lastActive = false;
+    let fsLoaded = false;
 
     /* Tracés stylisés + couleurs par circuit (viewBox 0 0 400 200). */
     const TRACKS = {
@@ -75,21 +76,32 @@
     }
     function loadFromFirestore() {
         try {
-            if (typeof firebase === "undefined" || !firebase.firestore) return;
+            if (typeof firebase === "undefined" || !firebase.firestore) { fsLoaded = true; return; }
             const d = firebase.firestore();
             d.collection("wecEvents").orderBy("start").onSnapshot(function (snap) {
+                fsLoaded = true;
                 const list = [];
                 snap.forEach(function (doc) { const data = doc.data(); if (data) { data.id = data.id || doc.id; list.push(data); } });
                 if (list.length) {
                     const dd = getData();
                     dd.events = list;
-                    if (typeof render === "function") {
-                        const page = document.getElementById("page-calendrier");
-                        if (page && page.classList.contains("active")) render();
-                    }
                 }
-            }, function (e) { console.warn("Firestore calendrier indisponible:", e); });
-        } catch (e) { console.warn(e); }
+                if (typeof render === "function") {
+                    const page = document.getElementById("page-calendrier");
+                    if (page && page.classList.contains("active")) render();
+                }
+            }, function (e) {
+                fsLoaded = true;
+                console.warn("Firestore calendrier indisponible:", e);
+                if (typeof render === "function") {
+                    const page = document.getElementById("page-calendrier");
+                    if (page && page.classList.contains("active")) render();
+                }
+            });
+        } catch (e) {
+            fsLoaded = true;
+            console.warn(e);
+        }
     }
     function locText(v) {
         if (!v) return "";
@@ -384,7 +396,7 @@
             set("m", pad2(v.m));
             set("s", pad2(v.s));
         });
-        if (lastRenderNextTs && now >= lastRenderNextTs) {
+        if (lastRenderNextTs && now >= lastRenderNextTs && fsLoaded) {
             lastRenderNextTs = 0;
             render();
         }
@@ -454,16 +466,22 @@
         const root = document.getElementById(ROOT_ID);
         if (!root) return;
         lastActive = page.classList.contains("active");
-        if (lastActive) render();
+        if (lastActive) {
+            if (fsLoaded) render();
+            else setTimeout(function () { if (!fsLoaded) { fsLoaded = true; render(); } }, 1200);
+        }
         bindEvents();
         if (typeof MutationObserver !== "undefined") {
             new MutationObserver(function () {
                 const active = page.classList.contains("active");
-                if (active && !lastActive) render();
+                if (active && !lastActive) {
+                    if (fsLoaded) render();
+                    else setTimeout(function () { if (!fsLoaded) { fsLoaded = true; render(); } }, 1200);
+                }
                 lastActive = active;
             }).observe(page, { attributes: true, attributeFilter: ["class"] });
             new MutationObserver(function () {
-                if (page.classList.contains("active")) render();
+                if (page.classList.contains("active") && fsLoaded) render();
             }).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
         }
     }
