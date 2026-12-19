@@ -220,7 +220,7 @@
             : (typeof openCropper === "function" ? openCropper : null);
         if (cropFn) {
             input.value = "";
-            cropFn(file, 16 / 9, function (cropped) {
+            cropFn(file, 2, function (cropped) {
                 applyCalendarImage(cropped);
             }, 1600, 0.82, { mode: "fill", bg: "auto" });
             return;

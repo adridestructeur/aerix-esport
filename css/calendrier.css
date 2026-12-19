@@ -356,7 +356,7 @@
     order: 2;
     align-self: center;
     width: 100%;
-    aspect-ratio: 16 / 9;
+    aspect-ratio: 2 / 1;
     border-radius: 1.1rem;
     overflow: hidden;
     background: #0a0a0f;
@@ -561,7 +561,7 @@
         padding: 0.9rem 0.6rem 0.5rem;
     }
     .cal-visual {
-        aspect-ratio: 16 / 9;
+        aspect-ratio: 2 / 1;
         min-height: 0;
     }
     .cal-visual::after {
