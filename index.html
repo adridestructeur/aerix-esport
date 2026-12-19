@@ -1145,6 +1145,7 @@
                 <button type="button" draggable="true" ondragstart="dragTab(event)" ondrop="dropTab(event)" ondragover="allowDropTab(event)" ondragend="dragEndTab(event)" onclick="switchAdminTab('contact')" id="tab-btn-contact" class="admin-tab-btn flex-1 min-w-[100px] py-3 text-xs font-bold rounded-xl text-gray-400 hover:text-white transition cursor-pointer relative z-10" data-i18n="contact_form">Contact</button>
                 <button type="button" draggable="true" ondragstart="dragTab(event)" ondrop="dropTab(event)" ondragover="allowDropTab(event)" ondragend="dragEndTab(event)" onclick="switchAdminTab('coaching')" id="tab-btn-coaching" class="admin-tab-btn flex-1 min-w-[100px] py-3 text-xs font-bold rounded-xl text-gray-400 hover:text-white transition cursor-pointer relative z-10" data-i18n="nav_coaching">Coaching</button>
                 <button type="button" draggable="true" ondragstart="dragTab(event)" ondrop="dropTab(event)" ondragover="allowDropTab(event)" ondragend="dragEndTab(event)" onclick="switchAdminTab('avis')" id="tab-btn-avis" class="admin-tab-btn flex-1 min-w-[100px] py-3 text-xs font-bold rounded-xl text-gray-400 hover:text-white transition cursor-pointer relative z-10" data-i18n="nav_review">Avis</button>
+                <button type="button" draggable="true" ondragstart="dragTab(event)" ondrop="dropTab(event)" ondragover="allowDropTab(event)" ondragend="dragEndTab(event)" onclick="switchAdminTab('calendrier')" id="tab-btn-calendrier" class="admin-tab-btn flex-1 min-w-[118px] py-3 text-xs font-bold rounded-xl text-gray-400 hover:text-white transition cursor-pointer relative z-10">Calendrier</button>
                 <button type="button" draggable="true" ondragstart="dragTab(event)" ondrop="dropTab(event)" ondragover="allowDropTab(event)" ondragend="dragEndTab(event)" onclick="switchAdminTab('xmas')" id="tab-btn-xmas" class="admin-tab-btn hidden flex-1 min-w-[100px] py-3 text-xs font-bold rounded-xl text-gray-400 hover:text-white transition cursor-pointer relative z-10">🎄 Christmas Event</button>
                 <button type="button" onclick="switchAdminTab('site')" id="tab-btn-site" class="admin-tab-btn flex-1 min-w-[120px] py-3 text-xs font-bold rounded-xl text-gray-400 hover:text-white transition cursor-pointer relative z-10">Réglages du site</button>
             </div>
@@ -1256,6 +1257,64 @@
                     <h4 class="text-lg font-bold text-white mb-2" data-i18n="review_admin_title">Avis publiés</h4>
                     <p class="text-xs text-gray-500 mb-2" data-i18n="review_admin_desc">Tous les avis laissés par les membres. Supprime les avis abusifs ou hors sujet.</p><p id="admin-review-sync-status" class="text-xs text-gray-500 mb-5">Chargement des avis…</p>
                     <div id="admin-list-avis" class="space-y-4"></div>
+                </div>
+            </div>
+
+            <!-- TAB: CALENDRIER -->
+            <div id="admin-tab-calendrier" class="admin-tab hidden space-y-8">
+                <div>
+                    <h4 class="text-lg font-bold text-white mb-2">Calendrier WEC 2027</h4>
+                    <p class="text-xs text-gray-500 mb-5">Ajoute, modifie ou supprime des manches. Les données sont enregistrées dans Firestore et mises à jour en temps réel sur le site public.</p>
+                    <p id="admin-cal-sync-status" class="text-xs text-gray-500 mb-5">Chargement…</p>
+                    <div id="admin-list-calendrier" class="space-y-4"></div>
+                </div>
+                <div class="glass-panel glass-panel-form p-6 rounded-2xl border border-white/5">
+                    <h4 id="admin-cal-form-title" class="text-lg font-bold text-white mb-6 border-b border-white/10 pb-2">Ajouter une manche</h4>
+                    <input type="hidden" id="admin-cal-edit-id" value="">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                        <input type="text" id="admin-cal-round" placeholder="Manche (ex: R1, Prologue)" class="bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-white text-sm outline-none focus:border-aerix-purple transition">
+                        <select id="admin-cal-status" class="bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-white text-sm outline-none focus:border-aerix-purple transition">
+                            <option value="tbc">À confirmer</option>
+                            <option value="confirmed">Confirmé</option>
+                        </select>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                        <input type="text" id="admin-cal-name-fr" placeholder="Nom (FR)" class="bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-white text-sm outline-none focus:border-aerix-purple transition">
+                        <input type="text" id="admin-cal-name-en" placeholder="Name (EN)" class="bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-white text-sm outline-none focus:border-aerix-purple transition">
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                        <input type="text" id="admin-cal-circuit" placeholder="Circuit" class="bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-white text-sm outline-none focus:border-aerix-purple transition">
+                        <input type="text" id="admin-cal-country-fr" placeholder="Pays (FR)" class="bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-white text-sm outline-none focus:border-aerix-purple transition">
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                        <input type="text" id="admin-cal-country-en" placeholder="Country (EN)" class="bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-white text-sm outline-none focus:border-aerix-purple transition">
+                        <input type="text" id="admin-cal-flag" placeholder="Code drapeau (ex: fr, gb)" class="bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-white text-sm outline-none focus:border-aerix-purple transition">
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                        <select id="admin-cal-track" class="bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-white text-sm outline-none focus:border-aerix-purple transition">
+                            <option value="lusail">lusail</option><option value="imola">imola</option><option value="silverstone">silverstone</option><option value="spa">spa</option><option value="lemans">lemans</option><option value="interlagos">interlagos</option><option value="cota">cota</option><option value="fuji">fuji</option><option value="bahrain">bahrain</option>
+                        </select>
+                        <select id="admin-cal-game" class="bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-white text-sm outline-none focus:border-aerix-purple transition">
+                            <option value="Le Mans Ultimate">Le Mans Ultimate</option>
+                            <option value="iRacing">iRacing</option>
+                        </select>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                        <label class="text-xs text-gray-400">Début<input type="datetime-local" id="admin-cal-start" class="mt-1 w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-white text-sm outline-none focus:border-aerix-purple transition"></label>
+                        <label class="text-xs text-gray-400">Fin<input type="datetime-local" id="admin-cal-end" class="mt-1 w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-white text-sm outline-none focus:border-aerix-purple transition"></label>
+                    </div>
+                    <div class="mb-4">
+                        <label class="block text-xs font-bold uppercase tracking-widest text-gray-400 mb-2">Image (optionnel)</label>
+                        <input type="file" id="admin-cal-image" accept="image/png,image/jpeg,image/webp" class="block w-full text-sm text-gray-300 file:mr-4 file:rounded-xl file:border-0 file:bg-aerix-purple file:px-4 file:py-2.5 file:font-bold file:text-white">
+                        <div id="admin-cal-image-preview-wrap" class="hidden mt-3 rounded-2xl border border-white/10 bg-black/30 p-3">
+                            <img id="admin-cal-image-preview" alt="Aperçu" class="max-h-40 w-full object-contain">
+                        </div>
+                        <button type="button" onclick="adminCalClearImage()" class="mt-2 px-3 py-1.5 rounded-xl border border-white/10 bg-white/5 text-white text-xs font-bold hover:bg-white/10">Retirer l'image</button>
+                    </div>
+                    <div class="flex gap-3">
+                        <button id="admin-cal-cancel-btn" onclick="adminCalResetForm()" class="hidden px-6 py-3.5 bg-white/5 border border-white/10 hover:bg-white/10 text-white rounded-xl text-sm font-bold transition">Annuler</button>
+                        <button onclick="adminCalSave()" class="flex-1 bg-aerix-purple text-white font-bold py-3.5 rounded-xl hover:bg-purple-500 transition shadow-[0_0_15px_rgba(139,92,246,0.3)]">Enregistrer la manche</button>
+                    </div>
                 </div>
             </div>
 
@@ -1924,6 +1983,7 @@
 <script src="js/08-aerix-audit-2026-12-js.js?v=a05f7f7c" defer></script>
 <script src="js/09-aerix-wec-2027-data.js?v=7930a6c2" defer></script>
 <script src="js/10-aerix-calendrier.js?v=7468211f" defer></script>
+<script src="js/11-aerix-calendrier-admin.js?v=1" defer></script>
 </body>
 </html>
 

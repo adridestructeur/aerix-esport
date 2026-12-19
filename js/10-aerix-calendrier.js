@@ -68,7 +68,28 @@
     }
     function getData() {
         const d = window.AERIX_WEC_2027;
-        return d && Array.isArray(d.events) ? d : { season: "2027", events: [] };
+        if (!d) window.AERIX_WEC_2027 = { season: "2027", series: "FIA World Endurance Championship", events: [] };
+        const dd = window.AERIX_WEC_2027;
+        if (!Array.isArray(dd.events)) dd.events = [];
+        return dd;
+    }
+    function loadFromFirestore() {
+        try {
+            if (typeof firebase === "undefined" || !firebase.firestore) return;
+            const d = firebase.firestore();
+            d.collection("wecEvents").orderBy("start").onSnapshot(function (snap) {
+                const list = [];
+                snap.forEach(function (doc) { const data = doc.data(); if (data) { data.id = data.id || doc.id; list.push(data); } });
+                if (list.length) {
+                    const dd = getData();
+                    dd.events = list;
+                    if (typeof render === "function") {
+                        const page = document.getElementById("page-calendrier");
+                        if (page && page.classList.contains("active")) render();
+                    }
+                }
+            }, function (e) { console.warn("Firestore calendrier indisponible:", e); });
+        } catch (e) { console.warn(e); }
     }
     function locText(v) {
         if (!v) return "";
@@ -136,8 +157,18 @@
         return full.format(d1) + " – " + full.format(d2);
     }
 
-    function fmtTime(iso) {
-        return new Intl.DateTimeFormat(locale(), { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
+    function fmtMonthYear(ev) {
+        const d1 = new Date(ev.start), d2 = new Date(ev.end);
+        const loc = locale(), tz = "Europe/Paris";
+        const m1 = new Intl.DateTimeFormat(loc, { timeZone: tz, month: "long", year: "numeric" }).format(d1);
+        const m2 = new Intl.DateTimeFormat(loc, { timeZone: tz, month: "long", year: "numeric" }).format(d2);
+        if (m1 === m2) return m1;
+        const mo1 = new Intl.DateTimeFormat(loc, { timeZone: tz, month: "long" }).format(d1);
+        const mo2 = new Intl.DateTimeFormat(loc, { timeZone: tz, month: "long" }).format(d2);
+        const y1 = new Intl.DateTimeFormat(loc, { timeZone: tz, year: "numeric" }).format(d1);
+        const y2 = new Intl.DateTimeFormat(loc, { timeZone: tz, year: "numeric" }).format(d2);
+        if (y1 === y2) return mo1 + " – " + mo2 + " " + y1;
+        return m1 + " – " + m2;
     }
 
     function fmtDuration(ev) {
@@ -217,7 +248,7 @@
             '<h3 class="cal-hero-title" id="cal-hero-title">' + esc(localizedName(next)) + '</h3>' +
             '<p class="cal-hero-circuit">' + esc(next.circuit) + ' · <span class="cal-flag">' + flagImg(next.flag) + esc(localizedCountry(next)) + '</span></p>' +
             '<div class="cal-hero-meta">' +
-            '<span class="cal-chip">' + ICON_CAL + fmtDateRange(next) + '</span>' +
+            '<span class="cal-chip">' + ICON_CAL + fmtMonthYear(next) + '</span>' +
             '<span class="cal-chip">' + esc(next.round) + '</span>' +
             '<span class="cal-chip">' + esc(fmtDuration(next)) + '</span>' +
             '</div>' +
@@ -256,8 +287,7 @@
                 '<p class="cal-card-circuit">' + esc(ev.circuit) + '</p>' +
                 '<div class="cal-card-meta">' +
                 '<span class="cal-flag">' + flagImg(ev.flag) + esc(localizedCountry(ev)) + '</span>' +
-                '<span class="cal-meta-item">' + ICON_CAL + fmtDateRange(ev) + '</span>' +
-                '<span class="cal-meta-item">' + fmtTime(ev.start) + ' (' + T("Paris", "Paris") + ')</span>' +
+                '<span class="cal-meta-item">' + ICON_CAL + fmtMonthYear(ev) + '</span>' +
                 '<span class="cal-meta-item">' + esc(fmtDuration(ev)) + '</span>' +
                 '</div>' +
                 '<button type="button" class="cal-ics" data-cal-ics="' + esc(ev.id) + '" aria-label="' + esc(addLabel) + '">' + ICON_PLUS + T("Ajouter à mon agenda", "Add to my calendar") + '</button>' +
@@ -392,7 +422,7 @@
         }
 
         const footer = '<div class="cal-foot">' +
-            '<span>' + T("Horaires indicatifs (heure de Paris).", "Times for information only (Paris time).") + '</span>' +
+            '<span>' + T("Dates indicatives.", "Dates for information only.") + '</span>' +
             (updated ? '<span>' + T("Dernière mise à jour : ", "Last updated: ") + esc(updated) + '</span>' : "") +
             '</div>';
 
@@ -418,6 +448,7 @@
     }
 
     function init() {
+        loadFromFirestore();
         const page = document.getElementById("page-calendrier");
         if (!page) return;
         const root = document.getElementById(ROOT_ID);

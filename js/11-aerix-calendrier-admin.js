@@ -1,0 +1,244 @@
+/* ============================================================
+   AERIX — Admin Calendrier WEC 2027
+   Gère les manches dans Firestore (collection "wecEvents").
+   ============================================================ */
+(function () {
+    "use strict";
+    if (window.__aerixCalAdmin) return;
+    window.__aerixCalAdmin = true;
+
+    const COLLECTION = "wecEvents";
+    let events = [];
+    let pendingImage = "";
+
+    function db() { return (typeof firebase !== "undefined" && firebase.firestore) ? firebase.firestore() : null; }
+    function isFr() { return typeof currentLang === "undefined" || currentLang !== "en"; }
+    function T(fr, en) { return isFr() ? fr : en; }
+    function esc(v) { return String(v == null ? "" : v).replace(/[&<>\"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+    function toast(m, t) { try { showToast(m, t || "success"); } catch (e) { console.log(m); } }
+    function hasAccess() { try { return typeof hasAdminAccess === "function" ? hasAdminAccess() : false; } catch (e) { return false; } }
+
+    function parisOffsetMinutes(date) {
+        return (new Date(date.toLocaleString("en-US", { timeZone: "Europe/Paris" })).getTime() - date.getTime()) / 60000;
+    }
+    function wallToUtc(naive) {
+        if (!naive) return "";
+        const parts = naive.split("T");
+        const date = parts[0], time = parts[1] || "00:00";
+        const ymd = date.split("-").map(Number);
+        const hm = time.split(":").map(Number);
+        let utc = Date.UTC(ymd[0], ymd[1] - 1, ymd[2], hm[0] || 0, hm[1] || 0);
+        const off = parisOffsetMinutes(new Date(utc));
+        utc -= off * 60000;
+        const off2 = parisOffsetMinutes(new Date(utc));
+        if (off2 !== off) utc -= (off2 - off) * 60000;
+        return new Date(utc).toISOString();
+    }
+    function utcToWall(iso) {
+        if (!iso) return "";
+        const d = new Date(iso);
+        const fmt = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false });
+        const parts = fmt.formatToParts(d);
+        const get = function (t) { const p = parts.find(function (x) { return x.type === t; }); return p ? p.value : ""; };
+        return get("year") + "-" + get("month") + "-" + get("day") + "T" + get("hour") + ":" + get("minute");
+    }
+
+    async function loadEvents() {
+        const d = db();
+        const status = document.getElementById("admin-cal-sync-status");
+        if (!d) { if (status) status.textContent = "Firebase indisponible."; return; }
+        try {
+            const snap = await d.collection(COLLECTION).orderBy("start").get();
+            events = [];
+            snap.forEach(function (doc) { const data = doc.data(); if (data) { data.id = data.id || doc.id; events.push(data); } });
+            if (status) status.textContent = events.length + " manche(s) chargée(s).";
+            renderList();
+        } catch (e) {
+            console.error(e);
+            if (status) status.textContent = "Erreur de chargement (règles Firestore ?).";
+        }
+    }
+
+    function renderList() {
+        const host = document.getElementById("admin-list-calendrier");
+        if (!host) return;
+        if (!events.length) {
+            host.innerHTML = '<p class="text-xs text-gray-500">Aucune manche. Ajoute-en une ci-dessous.</p>';
+            return;
+        }
+        host.innerHTML = events.map(function (ev) {
+            return '<div class="glass-panel rounded-2xl p-4 border border-white/10 flex flex-col md:flex-row md:items-center gap-4">' +
+                '<div class="flex-1 min-w-0">' +
+                '<div class="flex items-center gap-2 flex-wrap">' +
+                '<span class="text-xs font-black text-aerix-purple">' + esc(ev.round) + '</span>' +
+                '<span class="text-sm font-bold text-white">' + esc((ev.name && (isFr() ? ev.name.fr : ev.name.en)) || "") + '</span>' +
+                '<span class="text-xs text-gray-500">' + esc(ev.circuit) + '</span>' +
+                '</div>' +
+                '<div class="text-xs text-gray-400 mt-1">' + esc(ev.start) + ' → ' + esc(ev.end) + ' · ' + esc(ev.status) + ' · ' + esc(ev.game) + '</div>' +
+                '</div>' +
+                (ev.image ? '<img src="' + esc(ev.image) + '" alt="" class="w-16 h-10 object-cover rounded-lg border border-white/10">' : '') +
+                '<div class="flex gap-2">' +
+                '<button type="button" onclick="adminCalEdit(\'' + esc(ev.id) + '\')" class="px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-white text-xs font-bold hover:bg-white/10">Modifier</button>' +
+                '<button type="button" onclick="adminCalDelete(\'' + esc(ev.id) + '\')" class="px-3 py-2 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-xs font-bold hover:bg-red-500/20">Supprimer</button>' +
+                '</div>' +
+                '</div>';
+        }).join("");
+    }
+
+    window.adminCalEdit = function (id) {
+        const ev = events.find(function (e) { return e.id === id; });
+        if (!ev) return;
+        document.getElementById("admin-cal-edit-id").value = ev.id;
+        document.getElementById("admin-cal-round").value = ev.round || "";
+        document.getElementById("admin-cal-status").value = ev.status || "tbc";
+        document.getElementById("admin-cal-name-fr").value = (ev.name && ev.name.fr) || "";
+        document.getElementById("admin-cal-name-en").value = (ev.name && ev.name.en) || "";
+        document.getElementById("admin-cal-circuit").value = ev.circuit || "";
+        document.getElementById("admin-cal-country-fr").value = (ev.country && ev.country.fr) || "";
+        document.getElementById("admin-cal-country-en").value = (ev.country && ev.country.en) || "";
+        document.getElementById("admin-cal-flag").value = ev.flag || "";
+        document.getElementById("admin-cal-track").value = ev.track || "lusail";
+        document.getElementById("admin-cal-game").value = ev.game || "Le Mans Ultimate";
+        document.getElementById("admin-cal-start").value = utcToWall(ev.start);
+        document.getElementById("admin-cal-end").value = utcToWall(ev.end);
+        pendingImage = ev.image || "";
+        const wrap = document.getElementById("admin-cal-image-preview-wrap");
+        const img = document.getElementById("admin-cal-image-preview");
+        if (pendingImage) { img.src = pendingImage; wrap.classList.remove("hidden"); } else { wrap.classList.add("hidden"); }
+        document.getElementById("admin-cal-form-title").textContent = "Modifier la manche";
+        document.getElementById("admin-cal-cancel-btn").classList.remove("hidden");
+    };
+
+    window.adminCalResetForm = function () {
+        document.getElementById("admin-cal-edit-id").value = "";
+        ["admin-cal-round", "admin-cal-name-fr", "admin-cal-name-en", "admin-cal-circuit", "admin-cal-country-fr", "admin-cal-country-en", "admin-cal-flag"].forEach(function (id) { const el = document.getElementById(id); if (el) el.value = ""; });
+        document.getElementById("admin-cal-status").value = "tbc";
+        document.getElementById("admin-cal-track").value = "lusail";
+        document.getElementById("admin-cal-game").value = "Le Mans Ultimate";
+        document.getElementById("admin-cal-start").value = "";
+        document.getElementById("admin-cal-end").value = "";
+        pendingImage = "";
+        const wrap = document.getElementById("admin-cal-image-preview-wrap");
+        if (wrap) wrap.classList.add("hidden");
+        const input = document.getElementById("admin-cal-image");
+        if (input) input.value = "";
+        document.getElementById("admin-cal-form-title").textContent = "Ajouter une manche";
+        document.getElementById("admin-cal-cancel-btn").classList.add("hidden");
+    };
+
+    window.adminCalClearImage = function () {
+        pendingImage = "";
+        const wrap = document.getElementById("admin-cal-image-preview-wrap");
+        if (wrap) wrap.classList.add("hidden");
+        const input = document.getElementById("admin-cal-image");
+        if (input) input.value = "";
+    };
+
+    window.adminCalSave = async function () {
+        if (!hasAccess()) { toast("Accès refusé.", "error"); return; }
+        const d = db();
+        if (!d) { toast("Firebase indisponible.", "error"); return; }
+        const editId = document.getElementById("admin-cal-edit-id").value.trim();
+        const round = document.getElementById("admin-cal-round").value.trim();
+        const nameFr = document.getElementById("admin-cal-name-fr").value.trim();
+        const nameEn = document.getElementById("admin-cal-name-en").value.trim();
+        const circuit = document.getElementById("admin-cal-circuit").value.trim();
+        const countryFr = document.getElementById("admin-cal-country-fr").value.trim();
+        const countryEn = document.getElementById("admin-cal-country-en").value.trim();
+        const flag = document.getElementById("admin-cal-flag").value.trim().toLowerCase();
+        const track = document.getElementById("admin-cal-track").value;
+        const game = document.getElementById("admin-cal-game").value;
+        const status = document.getElementById("admin-cal-status").value;
+        const startWall = document.getElementById("admin-cal-start").value;
+        const endWall = document.getElementById("admin-cal-end").value;
+        const id = editId || ("r-" + Date.now());
+        if (!round || !nameFr || !circuit || !startWall || !endWall) {
+            toast("Remplis au moins : manche, nom, circuit, début, fin.", "error");
+            return;
+        }
+        const ev = {
+            id: id,
+            round: round,
+            name: { fr: nameFr, en: nameEn || nameFr },
+            circuit: circuit,
+            country: { fr: countryFr || circuit, en: countryEn || countryFr || circuit },
+            flag: flag,
+            track: track,
+            game: game,
+            start: wallToUtc(startWall),
+            end: wallToUtc(endWall),
+            status: status,
+            image: pendingImage || ""
+        };
+        try {
+            await d.collection(COLLECTION).doc(id).set(ev);
+            toast("Manche enregistrée.", "success");
+            await loadEvents();
+            adminCalResetForm();
+        } catch (e) {
+            console.error(e);
+            toast("Échec de l'enregistrement (règles Firestore ?).", "error");
+        }
+    };
+
+    window.adminCalDelete = async function (id) {
+        if (!hasAccess()) { toast("Accès refusé.", "error"); return; }
+        if (!confirm("Supprimer cette manche ?")) return;
+        const d = db();
+        if (!d) return;
+        try {
+            await d.collection(COLLECTION).doc(id).delete();
+            toast("Manche supprimée.", "success");
+            await loadEvents();
+        } catch (e) {
+            console.error(e);
+            toast("Échec de la suppression.", "error");
+        }
+    };
+
+    function handleImageInput(event) {
+        const file = event.target.files && event.target.files[0];
+        if (!file) return;
+        if (!/^image\/(png|jpeg|webp)$/i.test(file.type)) {
+            event.target.value = "";
+            return toast("Format non accepté. Utilise PNG, JPG ou WebP.", "error");
+        }
+        const reader = new FileReader();
+        reader.onload = async function () {
+            try {
+                const raw = String(reader.result || "");
+                const optimized = (typeof optimizeImageListForFirestore === "function")
+                    ? (await optimizeImageListForFirestore([raw], 4e5))[0] || ""
+                    : raw;
+                if (!optimized || optimized.length > 45e4) {
+                    toast("Image trop lourde.", "error");
+                    return;
+                }
+                pendingImage = optimized;
+                const wrap = document.getElementById("admin-cal-image-preview-wrap");
+                const img = document.getElementById("admin-cal-image-preview");
+                img.src = pendingImage;
+                wrap.classList.remove("hidden");
+            } catch (e) {
+                console.error(e);
+                toast("Erreur image.", "error");
+            }
+        };
+        reader.onerror = function () { toast("Erreur de lecture du fichier.", "error"); };
+        reader.readAsDataURL(file);
+    }
+
+    window.renderAdminCalendar = function () {
+        if (!hasAccess()) return;
+        loadEvents();
+    };
+
+    document.addEventListener("DOMContentLoaded", function () {
+        const input = document.getElementById("admin-cal-image");
+        if (input) input.addEventListener("change", handleImageInput);
+    });
+    if (document.readyState !== "loading") {
+        const input = document.getElementById("admin-cal-image");
+        if (input) input.addEventListener("change", handleImageInput);
+    }
+})();
