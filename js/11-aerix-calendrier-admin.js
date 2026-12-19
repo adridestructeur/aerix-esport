@@ -215,13 +215,17 @@
             return toast("Format non accepté. Utilise PNG, JPG ou WebP.", "error");
         }
         /* Studio de recadrage existant du site (Cropper.js) : format bannière/carte. */
-        if (typeof openCropper === "function") {
+        const cropFn = (typeof window !== "undefined" && typeof window.openCropper === "function")
+            ? window.openCropper
+            : (typeof openCropper === "function" ? openCropper : null);
+        if (cropFn) {
             input.value = "";
-            openCropper(file, 2, function (cropped) {
+            cropFn(file, 2, function (cropped) {
                 applyCalendarImage(cropped);
             }, 1600, 0.82, { mode: "fill", bg: "auto" });
             return;
         }
+        console.warn("Studio de recadrage indisponible, image traitée sans recadrage.");
         const reader = new FileReader();
         reader.onload = async function () {
             try {
