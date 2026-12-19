@@ -196,12 +196,31 @@
         }
     };
 
+    function applyCalendarImage(dataUrl) {
+        if (!dataUrl) return;
+        if (dataUrl.length > 45e4) { toast("Image trop lourde.", "error"); return; }
+        pendingImage = dataUrl;
+        const wrap = document.getElementById("admin-cal-image-preview-wrap");
+        const img = document.getElementById("admin-cal-image-preview");
+        if (img) img.src = pendingImage;
+        if (wrap) wrap.classList.remove("hidden");
+    }
+
     function handleImageInput(event) {
-        const file = event.target.files && event.target.files[0];
+        const input = event.target;
+        const file = input.files && input.files[0];
         if (!file) return;
         if (!/^image\/(png|jpeg|webp)$/i.test(file.type)) {
-            event.target.value = "";
+            input.value = "";
             return toast("Format non accepté. Utilise PNG, JPG ou WebP.", "error");
+        }
+        /* Studio de recadrage existant du site (Cropper.js) : format bannière/carte. */
+        if (typeof openCropper === "function") {
+            input.value = "";
+            openCropper(file, 2, function (cropped) {
+                applyCalendarImage(cropped);
+            }, 1600, 0.82, { mode: "fill", bg: "auto" });
+            return;
         }
         const reader = new FileReader();
         reader.onload = async function () {
@@ -214,11 +233,7 @@
                     toast("Image trop lourde.", "error");
                     return;
                 }
-                pendingImage = optimized;
-                const wrap = document.getElementById("admin-cal-image-preview-wrap");
-                const img = document.getElementById("admin-cal-image-preview");
-                img.src = pendingImage;
-                wrap.classList.remove("hidden");
+                applyCalendarImage(optimized);
             } catch (e) {
                 console.error(e);
                 toast("Erreur image.", "error");
