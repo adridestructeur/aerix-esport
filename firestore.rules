@@ -1,0 +1,885 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =========================================================
+    // IDENTITÉ / RÔLES
+    // =========================================================
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // Le compte Owner est identifié par une adresse vérifiée.
+    function owner() {
+      return signedIn()
+        && request.auth.token.email != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email.lower() == 'adrien.utzinger@gmail.com';
+    }
+
+    function activeAccount() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/accounts/$(request.auth.uid))
+        && get(/databases/$(database)/documents/accounts/$(request.auth.uid)).data.status == 'active';
+    }
+
+    function accountHasAnyRole(allowedRoles) {
+      let account = get(/databases/$(database)/documents/accounts/$(request.auth.uid)).data;
+      return (('roles' in account) && account.roles is list && account.roles.hasAny(allowedRoles))
+        || (('role' in account) && account.role in allowedRoles);
+    }
+
+    function admin() {
+      return owner() || (activeAccount() && accountHasAnyRole(['admin', 'owner']));
+    }
+
+    // Staff autorisé uniquement pour la gestion des cartes pilotes.
+    // Cela ne lui donne pas les droits d'administration globaux.
+    function pilotStaff() {
+      return owner() || (activeAccount() && accountHasAnyRole(['admin', 'owner', 'staff']));
+    }
+
+    function pilotAccount() {
+      return activeAccount() && accountHasAnyRole(['pilot', 'owner', 'admin', 'staff']);
+    }
+
+    function validUsername(value) {
+      return value is string
+        && value.size() >= 1
+        && value.size() <= 30;
+    }
+
+    function validPilotCardKeys(data) {
+      return data.keys().hasOnly([
+        'uid', 'pseudo', 'name', 'age', 'number', 'country', 'countryCode',
+        'photo', 'avatar', 'game', 'category',
+        'discord', 'tiktok', 'instagram', 'youtube', 'twitch', 'x',
+        'status', 'published', 'effectifActive', 'createdAt', 'updatedAt',
+        'discordId', 'discordName', 'division', 'team', 'role',
+        'tracker', 'steam', 'experience', 'availability', 'ambitions'
+      ]);
+    }
+
+    // La catégorie correspond au nom d'une line-up (roster) créée dans l'admin :
+    // elle n'est donc plus limitée à une liste fixe.
+    function validPilotCard(data, uid) {
+      return data.uid == uid
+        && data.pseudo is string && data.pseudo.size() >= 1 && data.pseudo.size() <= 40
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.age is int && data.age >= 13 && data.age <= 99
+        && data.number is string && data.number.size() >= 1 && data.number.size() <= 10
+        && data.country is string && data.country.size() >= 1 && data.country.size() <= 100
+        && data.countryCode is string && data.countryCode.matches('^[A-Z]{2}$')
+        && data.photo is string && data.photo.size() > 0 && data.photo.size() <= 850000
+        && data.game in ['Le Mans Ultimate', 'RBR', 'iRacing']
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 60
+        && data.status in ['accepted', 'published']
+        && data.published == true
+        && data.effectifActive is bool
+        && data.updatedAt == request.time
+        && (!('discord' in data) || (data.discord is string && data.discord.size() <= 200))
+        && (!('tiktok' in data) || (data.tiktok is string && data.tiktok.size() <= 300))
+        && (!('instagram' in data) || (data.instagram is string && data.instagram.size() <= 300))
+        && (!('youtube' in data) || (data.youtube is string && data.youtube.size() <= 300))
+        && (!('twitch' in data) || (data.twitch is string && data.twitch.size() <= 300))
+        && (!('x' in data) || (data.x is string && data.x.size() <= 300));
+    }
+
+    // Produit boutique : tailles proposées + personnalisation nom/numéro.
+    // Les anciens produits (sans ces champs) restent valides.
+    function validShopItem(data) {
+      return (!('sizes' in data) || (data.sizes is list && data.sizes.size() <= 20))
+        && (!('customizable' in data) || data.customizable is bool);
+    }
+
+    // =========================================================
+    // CONTENU PUBLIC DU SITE
+    // =========================================================
+
+    match /shop/{id} {
+      allow read: if true;
+      allow create, update: if admin() && validShopItem(request.resource.data);
+      allow delete: if admin();
+    }
+
+    match /effectifs/{id} {
+      allow read: if true;
+      allow write: if admin();
+    }
+
+    // Cartes publiques. Un pilote peut créer/modifier uniquement sa propre fiche.
+    // Il ne peut pas modifier effectifActive, published ou status.
+    // Staff/Admin/Owner peuvent gérer les fiches et les affectations.
+    match /playerCards/{id} {
+      allow read: if true;
+
+      allow create: if (
+          signedIn()
+          && request.auth.uid == id
+          && pilotAccount()
+          && validPilotCard(request.resource.data, id)
+          && validPilotCardKeys(request.resource.data)
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.effectifActive == true
+        )
+        || (
+          pilotStaff()
+          && validPilotCard(request.resource.data, id)
+          && validPilotCardKeys(request.resource.data)
+          && request.resource.data.createdAt == request.time
+        );
+
+      // Action de retrait/réintégration : fonctionne aussi sur les anciennes fiches
+      // qui n'ont pas encore tous les champs du nouveau formulaire.
+      allow update: if pilotStaff()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['effectifActive', 'updatedAt'])
+        && request.resource.data.effectifActive is bool
+        && request.resource.data.updatedAt == request.time
+        && (
+          (('uid' in resource.data) && ('uid' in request.resource.data)
+            && request.resource.data.uid == resource.data.uid)
+          || (!('uid' in resource.data) && !('uid' in request.resource.data))
+        );
+
+      allow update: if (
+          pilotStaff()
+          && validPilotCard(request.resource.data, id)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'uid', 'pseudo', 'name', 'age', 'number', 'country', 'countryCode',
+            'photo', 'avatar', 'game', 'category', 'discord', 'tiktok',
+            'instagram', 'youtube', 'twitch', 'x', 'status', 'published',
+            'effectifActive', 'updatedAt', 'discordId', 'discordName',
+            'division', 'team', 'role', 'tracker', 'steam', 'experience',
+            'availability', 'ambitions'
+          ])
+        )
+        || (
+          signedIn()
+          && request.auth.uid == id
+          && pilotAccount()
+          && validPilotCard(request.resource.data, id)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'pseudo', 'name', 'age', 'number', 'country', 'countryCode',
+            'photo', 'game', 'category', 'discord', 'tiktok',
+            'instagram', 'youtube', 'twitch', 'x', 'updatedAt'
+          ])
+          && request.resource.data.status == resource.data.status
+          && request.resource.data.published == resource.data.published
+          && request.resource.data.effectifActive == resource.data.effectifActive
+        );
+
+      allow delete: if owner();
+    }
+
+    // Avatars Discord synchronisés par le bot via Firebase Admin SDK.
+    // Lecture publique ; aucune écriture depuis le navigateur.
+    match /discordAvatars/{id} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    match /palmares/{id} {
+      allow read: if true;
+      allow write: if admin();
+    }
+
+    match /achievements/{id} {
+      allow read: if true;
+      allow write: if admin();
+    }
+
+    match /annonces/{id} {
+      allow read: if true;
+      allow write: if admin();
+    }
+
+    match /gallery/{id} {
+      allow read: if true;
+      allow write: if admin();
+    }
+
+    match /partners/{id} {
+      allow read: if true;
+      allow write: if admin();
+    }
+
+    match /coachAvailability/{date} {
+      allow read: if true;
+      allow write: if admin();
+    }
+
+    match /events/{id} {
+      allow read: if true;
+      allow write: if admin();
+    }
+
+    // Calendrier WEC 2027 (onglet admin « Calendrier »).
+    match /wecEvents/{id} {
+      allow read: if true;
+      allow write: if admin();
+    }
+
+    // =========================================================
+    // NOTIFICATIONS
+    // =========================================================
+    // Une notification par publication (ID = collection_idContenu), créée par un
+    // admin en même temps que le contenu, jamais modifiable ensuite.
+
+    match /notifications/{nid} {
+      allow read: if true;
+
+      allow create: if admin()
+        && request.resource.data.keys().hasOnly([
+          'type', 'title', 'message', 'link', 'sourceCollection', 'sourceId',
+          'game', 'audience', 'createdAt', 'createdBy', 'version'
+        ])
+        && request.resource.data.keys().hasAll(['type', 'title', 'link', 'createdAt', 'createdBy'])
+        && request.resource.data.type in ['results', 'news', 'competitions', 'teams', 'announcements', 'general']
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 160
+        && (!('message' in request.resource.data)
+          || (request.resource.data.message is string && request.resource.data.message.size() <= 300))
+        && request.resource.data.link is map
+        && request.resource.data.link.page in ['annonces', 'palmares', 'competition', 'effectifs', 'tournoi', 'media', 'home']
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.createdBy == request.auth.uid;
+
+      allow update: if false;
+      allow delete: if admin();
+    }
+
+    // État de lecture personnel : chaque utilisateur ne lit/écrit que le sien.
+    match /notificationStates/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow list: if false;
+
+      allow create, update: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['readAllAt', 'readIds', 'updatedAt'])
+        && request.resource.data.updatedAt == request.time
+        && (!('readAllAt' in request.resource.data)
+          || request.resource.data.readAllAt is timestamp)
+        && (!('readIds' in request.resource.data)
+          || (request.resource.data.readIds is list && request.resource.data.readIds.size() <= 500));
+
+      allow delete: if signedIn() && request.auth.uid == uid;
+    }
+
+    // =========================================================
+    // AVIS
+    // =========================================================
+
+    match /reviews/{id} {
+      allow read: if true;
+
+      // Un seul avis par utilisateur : l'ID du document doit être son UID.
+      allow create: if activeAccount()
+        && id == request.auth.uid
+        && request.resource.data.uid == request.auth.uid
+        && validUsername(request.resource.data.username)
+        && request.resource.data.username == get(/databases/$(database)/documents/accounts/$(request.auth.uid)).data.username
+        && request.resource.data.rating is int
+        && request.resource.data.rating >= 1
+        && request.resource.data.rating <= 5
+        && request.resource.data.comment is string
+        && request.resource.data.comment.size() <= 1000
+        && request.resource.data.readByAdmin == false
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.keys().hasOnly([
+          'uid', 'username', 'rating', 'comment', 'readByAdmin', 'createdAt'
+        ]);
+
+      // Admin/Owner : uniquement l'état de lecture.
+      allow update: if admin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readByAdmin'])
+        && request.resource.data.readByAdmin is bool;
+
+      allow delete: if admin();
+    }
+
+    // =========================================================
+    // COMPTES
+    // =========================================================
+
+    match /accounts/{uid} {
+      allow read: if owner() || (signedIn() && request.auth.uid == uid);
+
+      // Création du compte Owner.
+      allow create: if owner()
+        && request.auth.uid == uid
+        && request.resource.data.uid == uid
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.role == 'owner'
+        && request.resource.data.status == 'active'
+        && request.resource.data.createdAt == request.time
+        && validUsername(request.resource.data.username)
+        && request.resource.data.keys().hasOnly([
+          'uid', 'username', 'email', 'role', 'status', 'avatar', 'createdAt'
+        ]);
+
+      // Création d'un compte utilisateur normal.
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.uid == uid
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.role == 'user'
+        && request.resource.data.status == 'active'
+        && request.resource.data.createdAt == request.time
+        && validUsername(request.resource.data.username)
+        && request.resource.data.keys().hasOnly([
+          'uid', 'username', 'email', 'role', 'status', 'createdAt'
+        ]);
+
+      // Owner : gestion complète des comptes et attribution des rôles.
+      allow update: if owner();
+
+      // Utilisateur : uniquement son pseudo.
+      allow update: if signedIn()
+        && request.auth.uid == uid
+        && resource.data.status == 'active'
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.email == resource.data.email
+        && request.resource.data.role == resource.data.role
+        && request.resource.data.status == resource.data.status
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['username'])
+        && validUsername(request.resource.data.username);
+
+      allow delete: if owner();
+    }
+
+    // =========================================================
+    // RÉGLAGES GLOBAUX DU SITE
+    // =========================================================
+
+    function validNavLabels(labels) {
+      return labels is map
+        && labels.keys().hasOnly([
+          'histoire', 'effectifs', 'palmares', 'competition',
+          'calendrier', 'tournoi', 'performance', 'partenaires', 'boutique',
+          'avent', 'annonces', 'media', 'coaching', 'giveaway'
+        ])
+        && (!('histoire' in labels) || (labels.histoire is string && labels.histoire.size() <= 32))
+        && (!('effectifs' in labels) || (labels.effectifs is string && labels.effectifs.size() <= 32))
+        && (!('palmares' in labels) || (labels.palmares is string && labels.palmares.size() <= 32))
+        && (!('competition' in labels) || (labels.competition is string && labels.competition.size() <= 32))
+        && (!('tournoi' in labels) || (labels.tournoi is string && labels.tournoi.size() <= 32))
+        && (!('performance' in labels) || (labels.performance is string && labels.performance.size() <= 32))
+        && (!('partenaires' in labels) || (labels.partenaires is string && labels.partenaires.size() <= 32))
+        && (!('boutique' in labels) || (labels.boutique is string && labels.boutique.size() <= 32))
+        && (!('annonces' in labels) || (labels.annonces is string && labels.annonces.size() <= 32))
+        && (!('media' in labels) || (labels.media is string && labels.media.size() <= 32))
+        && (!('coaching' in labels) || (labels.coaching is string && labels.coaching.size() <= 32))
+        && (!('calendrier' in labels) || (labels.calendrier is string && labels.calendrier.size() <= 32))
+        && (!('avent' in labels) || (labels.avent is string && labels.avent.size() <= 32))
+        && (!('giveaway' in labels) || (labels.giveaway is string && labels.giveaway.size() <= 32));
+    }
+
+    // Pastilles de filtre masquées (ex. Rocket League) par page.
+    function validHiddenFilters(f) {
+      return f is map
+        && f.keys().hasOnly(['effectifs', 'palmares'])
+        && (!('effectifs' in f) || (f.effectifs is list && f.effectifs.size() <= 10))
+        && (!('palmares' in f) || (f.palmares is list && f.palmares.size() <= 10));
+    }
+
+    // Apparence globale du site : configuration publique en lecture,
+    // modifications réservées au compte OWNER vérifié.
+    // Schéma aligné sur index.html : aucun Firebase Storage, URL HTTPS externe.
+    function validAppearance(data) {
+      return data.keys().hasOnly([
+          'ambiance', 'effects', 'snowIntensity', 'bg',
+          'version', 'updatedAt', 'updatedBy'
+        ])
+        && data.keys().hasAll([
+          'ambiance', 'effects', 'snowIntensity', 'bg',
+          'version', 'updatedAt', 'updatedBy'
+        ])
+        && data.ambiance in ['classic', 'noel', 'hiver', 'competition', 'custom']
+        && data.effects is map
+        && data.effects.keys().hasOnly(['snow', 'motion', 'glow', 'customBg', 'seasonal', 'forceMotion'])
+        && data.effects.keys().hasAll(['snow', 'motion', 'glow', 'customBg', 'seasonal', 'forceMotion'])
+        && data.effects.snow is bool
+        && data.effects.motion is bool
+        && data.effects.glow is bool
+        && data.effects.customBg is bool
+        && data.effects.seasonal is bool
+        && data.effects.forceMotion is bool
+        && data.snowIntensity is number
+        && data.snowIntensity >= 30 && data.snowIntensity <= 150
+        && data.bg is map
+        && data.bg.keys().hasOnly(['url', 'opacity', 'blur', 'dim', 'posX', 'posY'])
+        && data.bg.keys().hasAll(['url', 'opacity', 'blur', 'dim', 'posX', 'posY'])
+        && data.bg.url is string && data.bg.url.size() <= 488
+        && (data.bg.url == '' || data.bg.url.matches('^https://[A-Za-z0-9._~:/?#@!$&*+,;=%\\[\\]-]{4,480}$'))
+        && data.bg.opacity is number && data.bg.opacity >= 0 && data.bg.opacity <= 100
+        && data.bg.blur is number && data.bg.blur >= 0 && data.bg.blur <= 20
+        && data.bg.dim is number && data.bg.dim >= 0 && data.bg.dim <= 90
+        && data.bg.posX is number && data.bg.posX >= 0 && data.bg.posX <= 100
+        && data.bg.posY is number && data.bg.posY >= 0 && data.bg.posY <= 100
+        && data.version == 1
+        && data.updatedAt == request.time
+        && data.updatedBy == request.auth.uid;
+    }
+
+    match /siteConfig/{id} {
+      allow read: if true;
+
+      // Apparence : seul le OWNER peut créer ou modifier la configuration.
+      allow create, update: if owner()
+        && id == 'appearance'
+        && validAppearance(request.resource.data);
+
+      allow create, update: if owner()
+        && id == 'public'
+        && request.resource.data.keys().hasOnly([
+          'hiddenSections', 'navLabels', 'maintenance', 'maintenanceMessage',
+          'heroImage', 'heroSize', 'hiddenFilters', 'updatedAt', 'updatedBy'
+        ])
+        && request.resource.data.hiddenSections is list
+        && request.resource.data.hiddenSections.size() <= 20
+        && validNavLabels(request.resource.data.navLabels)
+        && request.resource.data.maintenance is bool
+        && request.resource.data.maintenanceMessage is string
+        && request.resource.data.maintenanceMessage.size() <= 500
+        && (!('heroImage' in request.resource.data) || (
+          request.resource.data.heroImage is string
+          && request.resource.data.heroImage.size() <= 450000
+        ))
+        && (!('heroSize' in request.resource.data) || (
+          request.resource.data.heroSize is int
+          && request.resource.data.heroSize >= 60
+          && request.resource.data.heroSize <= 600
+        ))
+        && (!('hiddenFilters' in request.resource.data)
+          || validHiddenFilters(request.resource.data.hiddenFilters))
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.updatedBy == request.auth.uid;
+
+      allow delete: if false;
+    }
+
+    // =========================================================
+    // TOURNOIS
+    // =========================================================
+    // seedVersion : numéro de version du tableau par défaut (voir
+    // TOURNAMENT_SEED_VERSION dans index.html). Il permet au site de savoir
+    // si le tableau enregistré date d'avant la dernière mise à jour.
+
+    match /tournaments/{id} {
+      allow read: if true;
+      allow create, update: if admin()
+        && id == 'aerix-series-1'
+        && request.resource.data.keys().hasOnly([
+          'schemaVersion', 'seedVersion', 'teams', 'scores', 'discordSync', 'updatedAt', 'updatedBy'
+        ])
+        && request.resource.data.schemaVersion == 2
+        && (!('seedVersion' in request.resource.data) || (
+          request.resource.data.seedVersion is int
+          && request.resource.data.seedVersion >= 1
+          && request.resource.data.seedVersion <= 1000
+        ))
+        && request.resource.data.teams is list
+        && request.resource.data.teams.size() == 16
+        && request.resource.data.scores is map
+        && request.resource.data.discordSync is map
+        && request.resource.data.discordSync.keys().hasOnly([
+          'matches', 'requestedMatchIds', 'requestId', 'requestedAt', 'requestedBy'
+        ])
+        && request.resource.data.discordSync.matches is list
+        && request.resource.data.discordSync.matches.size() <= 80
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.updatedBy == request.auth.uid;
+      allow delete: if false;
+    }
+
+    // =========================================================
+    // CONTACT / TICKETS / COACHING / COMMANDES BOUTIQUE
+    // =========================================================
+    // Les demandes de la boutique sont des tickets (category « Commande boutique »,
+    // type « shop-order ») avec le produit, la taille, le nom et le numéro choisis.
+
+    match /contactRequests/{id} {
+      allow create: if activeAccount()
+        && request.resource.data.uid == request.auth.uid
+        && validUsername(request.resource.data.username)
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.category is string
+        && request.resource.data.category.size() <= 100
+        && request.resource.data.subject is string
+        && request.resource.data.subject.size() <= 200
+        && request.resource.data.message is string
+        && request.resource.data.message.size() <= 5000
+        && request.resource.data.status == 'new'
+        && request.resource.data.adminReply == ''
+        && request.resource.data.unreadByUser == false
+        && request.resource.data.unreadByAdmin == true
+        && request.resource.data.messages is list
+        && request.resource.data.messages.size() == 0
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && (!('type' in request.resource.data) || (request.resource.data.type is string && request.resource.data.type.size() <= 50))
+        && (!('coachDiscord' in request.resource.data) || (request.resource.data.coachDiscord is string && request.resource.data.coachDiscord.size() <= 100))
+        && (!('coachGame' in request.resource.data) || (request.resource.data.coachGame is string && request.resource.data.coachGame.size() <= 100))
+        && (!('coachLevel' in request.resource.data) || (request.resource.data.coachLevel is string && request.resource.data.coachLevel.size() <= 100))
+        && (!('coachFormat' in request.resource.data) || (request.resource.data.coachFormat is string && request.resource.data.coachFormat.size() <= 100))
+        && (!('coachDuration' in request.resource.data) || (request.resource.data.coachDuration is string && request.resource.data.coachDuration.size() <= 100))
+        && (!('coachDate' in request.resource.data) || (request.resource.data.coachDate is string && request.resource.data.coachDate.size() <= 100))
+        && (!('shopProduct' in request.resource.data) || (request.resource.data.shopProduct is string && request.resource.data.shopProduct.size() <= 100))
+        && (!('shopSize' in request.resource.data) || (request.resource.data.shopSize is string && request.resource.data.shopSize.size() <= 20))
+        && (!('shopName' in request.resource.data) || (request.resource.data.shopName is string && request.resource.data.shopName.size() <= 12))
+        && (!('shopNumber' in request.resource.data) || (request.resource.data.shopNumber is string && request.resource.data.shopNumber.size() <= 2))
+        && request.resource.data.keys().hasOnly([
+          'uid', 'username', 'email', 'category', 'subject', 'message',
+          'status', 'adminReply', 'messages', 'unreadByUser', 'unreadByAdmin',
+          'type', 'coachDiscord', 'coachGame', 'coachLevel', 'coachFormat',
+          'coachDuration', 'coachDate',
+          'shopProduct', 'shopSize', 'shopName', 'shopNumber',
+          'createdAt', 'updatedAt'
+        ]);
+
+      // Admin/Owner : tous les tickets. Utilisateur : uniquement les siens.
+      allow read: if admin() || (signedIn() && resource.data.uid == request.auth.uid);
+
+      // Admin/Owner : gestion limitée aux champs opérationnels du ticket.
+      // Impossible de réattribuer le ticket ou de modifier l'identité du demandeur,
+      // sa catégorie, son sujet ou son message initial.
+      allow update: if admin()
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.email == resource.data.email
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'status', 'adminReply', 'messages', 'unreadByUser', 'unreadByAdmin', 'updatedAt'
+        ])
+        && request.resource.data.updatedAt == request.time
+        && (!('status' in request.resource.data)
+          || request.resource.data.status in ['new', 'progress', 'done', 'archived'])
+        && (!('adminReply' in request.resource.data)
+          || (request.resource.data.adminReply is string && request.resource.data.adminReply.size() <= 5000))
+        && (!('unreadByUser' in request.resource.data)
+          || request.resource.data.unreadByUser is bool)
+        && (!('unreadByAdmin' in request.resource.data)
+          || request.resource.data.unreadByAdmin is bool)
+        && (!('messages' in request.resource.data)
+          || (request.resource.data.messages is list && request.resource.data.messages.size() <= 200));
+
+      // Utilisateur : marquer la réponse comme lue ou ajouter un message à la fin.
+      allow update: if activeAccount()
+        && resource.data.uid == request.auth.uid
+        && (
+          (
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['unreadByUser'])
+            && request.resource.data.unreadByUser is bool
+          )
+          ||
+          (
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'messages', 'updatedAt', 'unreadByAdmin'
+            ])
+            && resource.data.status != 'archived'
+            && request.resource.data.updatedAt == request.time
+            && request.resource.data.unreadByAdmin == true
+            && request.resource.data.messages is list
+            && request.resource.data.messages.size() <= 200
+            && request.resource.data.messages.size() == resource.data.messages.size() + 1
+            && request.resource.data.messages[0:resource.data.messages.size()] == resource.data.messages
+            && request.resource.data.messages[request.resource.data.messages.size() - 1].from == 'user'
+            && request.resource.data.messages[request.resource.data.messages.size() - 1].text is string
+            && request.resource.data.messages[request.resource.data.messages.size() - 1].text.size() <= 5000
+            && request.resource.data.messages[request.resource.data.messages.size() - 1].keys().hasOnly(['from', 'text', 'at'])
+            && request.resource.data.messages[request.resource.data.messages.size() - 1].at == request.time
+          )
+        );
+
+      allow delete: if owner();
+    }
+
+    // =========================================================
+    // CHRISTMAS EVENT 2026
+    // Réutilise les fonctions existantes : signedIn(), owner(), admin().
+    // =========================================================
+
+    function xmDayTypes() { return ['text', 'image', 'announcement', 'surprise', 'reward']; }
+
+    // Calendrier — métadonnées publiques (aucun contenu) : réservées à l'Owner en écriture.
+    match /adventDays/{n} {
+      allow read: if true;
+      allow create, update: if owner()
+        && request.resource.data.keys().hasOnly(['day', 'openAt', 'published', 'updatedAt'])
+        && request.resource.data.day is int
+        && request.resource.data.day == int(n)
+        && request.resource.data.day >= 1 && request.resource.data.day <= 24
+        && request.resource.data.openAt is timestamp
+        && request.resource.data.published is bool
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // Calendrier — contenu : lisible UNIQUEMENT si publié ET date d'ouverture atteinte
+    // (comparée à l'heure du serveur Firestore). Pas de liste publique.
+    match /adventContent/{n} {
+      allow get: if resource.data.published == true && resource.data.openAt <= request.time;
+      allow get, list: if owner();
+      allow create, update: if owner()
+        && request.resource.data.keys().hasOnly([
+          'day', 'openAt', 'published', 'type', 'title', 'body', 'image', 'rewardCode', 'updatedAt', 'updatedBy'
+        ])
+        && request.resource.data.keys().hasAll(['day', 'openAt', 'published', 'type', 'title', 'updatedAt', 'updatedBy'])
+        && request.resource.data.day is int
+        && request.resource.data.day == int(n)
+        && request.resource.data.day >= 1 && request.resource.data.day <= 24
+        && request.resource.data.openAt is timestamp
+        && request.resource.data.published is bool
+        && request.resource.data.type in xmDayTypes()
+        && request.resource.data.title is string
+        && request.resource.data.title.size() >= 1 && request.resource.data.title.size() <= 120
+        && (!('body' in request.resource.data)
+          || (request.resource.data.body is string && request.resource.data.body.size() <= 4000))
+        && (!('image' in request.resource.data)
+          || (request.resource.data.image is string && request.resource.data.image.size() <= 600000))
+        && (!('rewardCode' in request.resource.data)
+          || (request.resource.data.rewardCode is string && request.resource.data.rewardCode.size() <= 120))
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.updatedBy == request.auth.uid;
+      allow delete: if false;
+    }
+
+    // Giveaways — lecture publique des giveaways publiés ; création/édition par Admin/Owner.
+    // participantCount, drawn, winnerName, drawnAt : écrits UNIQUEMENT par les Cloud Functions.
+    function xmValidGiveaway(d) {
+      return d.title is string && d.title.size() >= 1 && d.title.size() <= 120
+        && d.description is string && d.description.size() <= 2000
+        && d.prize is string && d.prize.size() <= 200
+        && d.conditions is string && d.conditions.size() <= 1500
+        && (!('image' in d) || (d.image is string && d.image.size() <= 600000))
+        && d.startAt is timestamp && d.endAt is timestamp && d.endAt > d.startAt
+        && d.published is bool
+        && (!('minAccountAgeHours' in d)
+          || (d.minAccountAgeHours is int && d.minAccountAgeHours >= 0 && d.minAccountAgeHours <= 720));
+    }
+
+    match /giveaways/{gid} {
+      allow read: if resource.data.published == true || admin();
+
+      allow create: if admin()
+        && request.resource.data.keys().hasOnly([
+          'title', 'description', 'prize', 'conditions', 'image', 'startAt', 'endAt', 'published',
+          'minAccountAgeHours', 'participantCount', 'drawn', 'createdAt', 'createdBy', 'updatedAt', 'updatedBy'
+        ])
+        && xmValidGiveaway(request.resource.data)
+        && request.resource.data.participantCount == 0
+        && request.resource.data.drawn == false
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.updatedBy == request.auth.uid;
+
+      // Admin/Owner : édition du contenu (jamais le compteur ni le résultat), tant qu'il n'y a pas eu de tirage.
+      allow update: if admin()
+        && resource.data.drawn == false
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'title', 'description', 'prize', 'conditions', 'image', 'startAt', 'endAt', 'published',
+          'minAccountAgeHours', 'updatedAt', 'updatedBy'
+        ])
+        && xmValidGiveaway(request.resource.data)
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.updatedBy == request.auth.uid;
+
+      // Compteur : seul +1 est possible, et UNIQUEMENT dans le même batch que la création
+      // de la participation du demandeur (qui n'existait pas avant). Impossible de le modifier seul.
+      allow update: if signedIn() && activeAccount()
+        && resource.data.published == true
+        && resource.data.drawn == false
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['participantCount'])
+        && request.resource.data.participantCount == resource.data.participantCount + 1
+        && !exists(/databases/$(database)/documents/giveaways/$(gid)/entries/$(request.auth.uid))
+        && existsAfter(/databases/$(database)/documents/giveaways/$(gid)/entries/$(request.auth.uid));
+
+      // Tirage (Owner) : uniquement avec la trace giveawayDraws créée dans le même batch.
+      allow update: if owner()
+        && resource.data.drawn == false
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['drawn', 'winnerName', 'drawnAt'])
+        && request.resource.data.drawn == true
+        && existsAfter(/databases/$(database)/documents/giveawayDraws/$(gid))
+        && request.resource.data.winnerName == getAfter(/databases/$(database)/documents/giveawayDraws/$(gid)).data.winnerName
+        && request.resource.data.drawnAt == request.time;
+
+      allow delete: if owner() && resource.data.drawn == false;
+
+      // Participations : création unique (un document existant ne peut pas être « recréé »),
+      // jamais modifiable ni supprimable. Liste complète : Admin/Owner uniquement.
+      match /entries/{uid} {
+        allow get: if (signedIn() && request.auth.uid == uid) || admin();
+        allow list: if admin();
+        allow create: if signedIn() && activeAccount()
+          && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['uid', 'username', 'enteredAt'])
+          && request.resource.data.uid == uid
+          && request.resource.data.username == get(/databases/$(database)/documents/accounts/$(uid)).data.username
+          && request.resource.data.enteredAt == request.time
+          && get(/databases/$(database)/documents/giveaways/$(gid)).data.published == true
+          && get(/databases/$(database)/documents/giveaways/$(gid)).data.drawn == false
+          && get(/databases/$(database)/documents/giveaways/$(gid)).data.startAt <= request.time
+          && request.time < get(/databases/$(database)/documents/giveaways/$(gid)).data.endAt
+          && (!('minAccountAgeHours' in get(/databases/$(database)/documents/giveaways/$(gid)).data)
+            || get(/databases/$(database)/documents/giveaways/$(gid)).data.minAccountAgeHours == 0
+            || request.time.toMillis() - get(/databases/$(database)/documents/accounts/$(uid)).data.createdAt.toMillis()
+               >= get(/databases/$(database)/documents/giveaways/$(gid)).data.minAccountAgeHours * 3600000)
+          && getAfter(/databases/$(database)/documents/giveaways/$(gid)).data.participantCount
+             == get(/databases/$(database)/documents/giveaways/$(gid)).data.participantCount + 1;
+        allow update, delete: if false;
+      }
+    }
+
+    // Trace des tirages : lecture et création Owner uniquement,
+    // une seule fois, jamais modifiable.
+    match /giveawayDraws/{gid} {
+      allow read: if owner();
+
+      allow create: if owner()
+        && request.resource.data.keys().hasOnly([
+          'giveawayId', 'winnerUid', 'winnerName', 'totalEntries', 'validEntries',
+          'eligibleFingerprint', 'method', 'drawnBy', 'drawnAt'
+        ])
+        && request.resource.data.giveawayId == gid
+        && request.resource.data.drawnBy == request.auth.uid
+        && request.resource.data.drawnAt == request.time
+        && get(/databases/$(database)/documents/giveaways/$(gid)).data.drawn == false
+        && get(/databases/$(database)/documents/giveaways/$(gid)).data.endAt <= request.time
+        && exists(/databases/$(database)/documents/giveaways/$(gid)/entries/$(request.resource.data.winnerUid))
+        && request.resource.data.winnerName
+          == get(/databases/$(database)/documents/giveaways/$(gid)/entries/$(request.resource.data.winnerUid)).data.username
+        && request.resource.data.validEntries is int
+        && request.resource.data.validEntries >= 1
+        && request.resource.data.totalEntries is int
+        && request.resource.data.totalEntries >= request.resource.data.validEntries
+        && request.resource.data.eligibleFingerprint is string
+        && request.resource.data.eligibleFingerprint.size() == 64
+        && request.resource.data.method == 'crypto.getRandomValues';
+
+      allow update, delete: if false;
+    }
+
+    // =========================================================
+    // SONDAGES
+    // Réutilise : signedIn(), admin(), activeAccount().
+    // Prérequis console Firebase : Authentication > Méthode de connexion > « Anonyme » activé.
+    // =========================================================
+
+    function pollIds(n) {
+      return n == 2 ? ['o0', 'o1']
+           : n == 3 ? ['o0', 'o1', 'o2']
+           : n == 4 ? ['o0', 'o1', 'o2', 'o3']
+           : n == 5 ? ['o0', 'o1', 'o2', 'o3', 'o4']
+           : ['o0', 'o1', 'o2', 'o3', 'o4', 'o5'];
+    }
+
+    function pollOptOk(o, id) {
+      return o is map
+        && o.keys().hasOnly(['id', 'label'])
+        && o.id == id
+        && o.label is string && o.label.size() >= 1 && o.label.size() <= 80;
+    }
+
+    function pollOptionsOk(o) {
+      return o is list && o.size() >= 2 && o.size() <= 6
+        && pollOptOk(o[0], 'o0') && pollOptOk(o[1], 'o1')
+        && (o.size() < 3 || pollOptOk(o[2], 'o2'))
+        && (o.size() < 4 || pollOptOk(o[3], 'o3'))
+        && (o.size() < 5 || pollOptOk(o[4], 'o4'))
+        && (o.size() < 6 || pollOptOk(o[5], 'o5'));
+    }
+
+    function pollOpen(p) {
+      return p.published == true && p.status == 'open' && (p.endAt == null || p.endAt > request.time);
+    }
+
+    function pollBump(b, a, ch, k) {
+      return a[k] == b[k] + ((k in ch) ? 1 : 0);
+    }
+
+    function pollCountsOk(b, a, ch) {
+      return a.keys().hasOnly(['o0', 'o1', 'o2', 'o3', 'o4', 'o5'])
+        && pollBump(b, a, ch, 'o0') && pollBump(b, a, ch, 'o1') && pollBump(b, a, ch, 'o2')
+        && pollBump(b, a, ch, 'o3') && pollBump(b, a, ch, 'o4') && pollBump(b, a, ch, 'o5');
+    }
+
+    function pollContentOk(d) {
+      return d.question is string && d.question.size() >= 3 && d.question.size() <= 200
+        && pollOptionsOk(d.options)
+        && d.multiple is bool
+        && d.accountsOnly is bool
+        && (d.endAt == null || d.endAt is timestamp)
+        && d.status in ['open', 'closed']
+        && d.published is bool;
+    }
+
+    match /polls/{pid} {
+      // Visiteurs : sondages publiés. Admin/Owner : tous.
+      allow read: if resource.data.published == true || admin();
+
+      allow create: if admin()
+        && request.resource.data.keys().hasOnly([
+          'question', 'options', 'multiple', 'accountsOnly', 'endAt', 'status', 'published',
+          'counts', 'total', 'createdAt', 'createdBy', 'updatedAt', 'updatedBy'
+        ])
+        && pollContentOk(request.resource.data)
+        && request.resource.data.counts == {'o0': 0, 'o1': 0, 'o2': 0, 'o3': 0, 'o4': 0, 'o5': 0}
+        && request.resource.data.total == 0
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.updatedBy == request.auth.uid;
+
+      // Admin/Owner : contenu et état (jamais les compteurs). Les options sont figées dès le premier vote.
+      allow update: if admin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'question', 'options', 'multiple', 'accountsOnly', 'endAt', 'status', 'published',
+          'updatedAt', 'updatedBy'
+        ])
+        && pollContentOk(request.resource.data)
+        && (resource.data.total == 0 || request.resource.data.options == resource.data.options)
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.updatedBy == request.auth.uid;
+
+      // Vote : +1 votant et +1 par option choisie, UNIQUEMENT dans le même batch/transaction
+      // que la création du vote du demandeur (qui n'existait pas avant).
+      allow update: if signedIn()
+        && pollOpen(resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['counts', 'total'])
+        && request.resource.data.total == resource.data.total + 1
+        && !exists(/databases/$(database)/documents/polls/$(pid)/votes/$(request.auth.uid))
+        && existsAfter(/databases/$(database)/documents/polls/$(pid)/votes/$(request.auth.uid))
+        && pollCountsOk(resource.data.counts, request.resource.data.counts,
+             getAfter(/databases/$(database)/documents/polls/$(pid)/votes/$(request.auth.uid)).data.choices);
+
+      // Suppression possible seulement tant qu'aucun vote n'a été enregistré.
+      allow delete: if admin() && resource.data.total == 0;
+
+      // Un document par votant (UID anonyme ou compte). Lecture : uniquement le sien.
+      // Création unique, jamais modifiable ni supprimable : un seul vote par identifiant.
+      match /votes/{uid} {
+        allow get: if signedIn() && request.auth.uid == uid;
+        allow list: if false;
+        allow create: if signedIn()
+          && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['choices', 'at'])
+          && request.resource.data.at == request.time
+          && request.resource.data.choices is list
+          && request.resource.data.choices.size() >= 1
+          && request.resource.data.choices.size() <= (get(/databases/$(database)/documents/polls/$(pid)).data.multiple ? 6 : 1)
+          && request.resource.data.choices.hasOnly(pollIds(get(/databases/$(database)/documents/polls/$(pid)).data.options.size()))
+          && request.resource.data.choices.toSet().size() == request.resource.data.choices.size()
+          && pollOpen(get(/databases/$(database)/documents/polls/$(pid)).data)
+          && (get(/databases/$(database)/documents/polls/$(pid)).data.accountsOnly == false
+              || (activeAccount() && request.auth.token.firebase.sign_in_provider != 'anonymous'))
+          && getAfter(/databases/$(database)/documents/polls/$(pid)).data.total
+             == get(/databases/$(database)/documents/polls/$(pid)).data.total + 1;
+        allow update, delete: if false;
+      }
+    }
+
+    // Toute collection non déclarée reste refusée par défaut.
+  }
+}

@@ -87,6 +87,7 @@
                         const page = document.getElementById("page-calendrier");
                         if (page && page.classList.contains("active")) render();
                     }
+                    try { window.dispatchEvent(new CustomEvent("aerix-wec-updated")); } catch (e) { if (typeof window.renderHomeWecBanner === "function") window.renderHomeWecBanner(); }
                 }
             }, function (e) { console.warn("Firestore calendrier indisponible:", e); });
         } catch (e) { console.warn(e); }

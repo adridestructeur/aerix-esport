@@ -96,7 +96,7 @@
     <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore-compat.js" defer></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-auth-compat.js" defer></script>
 
-    <link rel="stylesheet" href="css/main.css?v=c01cd251">
+    <link rel="stylesheet" href="css/main.css?v=b4e7a2d9">
     <!-- Tailwind CSS compilé localement (remplace le CDN cdn.tailwindcss.com) -->
     <link rel="stylesheet" href="tailwind.css?v=8419e78d">
     <link rel="stylesheet" href="css/calendrier.css?v=150cd280">
@@ -390,21 +390,22 @@
                         <p class="text-gray-400 text-sm leading-relaxed" data-i18n="card_3_desc">Cohésion, communication stratégique et la force d'un collectif uni pour surmonter tous les défis.</p>
                     </div>
                 </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-8">
-                    <a href="mailto:contact.aerixesport@gmail.com" class="glass-panel rounded-2xl p-5 flex items-center justify-between gap-4 hover:border-aerix-purple/60 transition">
-                        <div>
-                            <div class="text-xs font-bold uppercase tracking-widest text-aerix-purple" data-i18n="cta_team_kicker">Rejoindre</div>
-                            <div class="text-white font-bold mt-1" data-i18n="cta_team">Intégrer une équipe AERIX</div>
+                <div id="home-wec-banner" data-translate-src="1" class="glass-panel rounded-2xl mt-8 px-5 py-4 sm:px-7 sm:py-5 hidden">
+                    <div class="flex flex-col md:flex-row md:items-center gap-5">
+                        <div class="flex-1 min-w-0 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div class="min-w-0">
+                                <div id="home-wec-next-kicker" class="text-[10px] font-bold uppercase tracking-[.2em] text-aerix-purple">Prochain</div>
+                                <div id="home-wec-next-main" class="text-white font-bold text-sm sm:text-base mt-1 truncate">Calendrier WEC 2027</div>
+                                <div id="home-wec-next-sub" class="text-gray-400 text-xs mt-0.5 truncate"></div>
+                            </div>
+                            <div class="min-w-0 sm:border-l sm:border-white/10 sm:pl-5">
+                                <div id="home-wec-last-kicker" class="text-[10px] font-bold uppercase tracking-[.2em] text-aerix-purple">Dernier résultat</div>
+                                <div id="home-wec-last-main" class="text-white font-bold text-sm sm:text-base mt-1 truncate">Saison 2027 à venir</div>
+                                <div id="home-wec-last-sub" class="text-gray-400 text-xs mt-0.5 truncate"></div>
+                            </div>
                         </div>
-                        <span class="text-white text-xl" aria-hidden="true">→</span>
-                    </a>
-                    <a href="https://discord.gg/dJcHwYT4HY" target="_blank" rel="noopener noreferrer" class="glass-panel rounded-2xl p-5 flex items-center justify-between gap-4 hover:border-aerix-purple/60 transition">
-                        <div>
-                            <div class="text-xs font-bold uppercase tracking-widest text-aerix-purple">Discord</div>
-                            <div class="text-white font-bold mt-1" data-i18n="cta_discord">Rejoindre la communauté AERIX</div>
-                        </div>
-                        <span class="text-white text-xl" aria-hidden="true">→</span>
-                    </a>
+                        <button type="button" id="home-wec-btn" onclick="navigate('calendrier')" class="shrink-0 self-start md:self-center px-5 py-2.5 rounded-full bg-aerix-purple/20 border border-aerix-purple/40 text-white text-xs font-bold hover:bg-aerix-purple/30 transition">Voir le calendrier</button>
+                    </div>
                 </div>
             </div>
 
@@ -1968,7 +1969,7 @@
     </div>
 
     <!-- SCRIPTS CORE -->
-    <script src="js/01-app.js?v=ef5210a4" defer></script>
+    <script src="js/01-app.js?v=7c3f9e12" defer></script>
     <script src="js/02-app.js?v=1a7c3fe5" defer></script>
     <link rel="stylesheet" href="css/late.css?v=8430a9c0">
     <div id="site-maintenance-overlay" class="hidden fixed inset-0 z-[99999] items-center justify-center p-6 bg-[#050505] text-center" role="status" aria-live="polite">
@@ -2013,7 +2014,7 @@
 <script src="js/07-aerix-polls-js.js?v=a2577fc7" defer></script>
 <script src="js/08-aerix-audit-2026-12-js.js?v=a05f7f7c" defer></script>
 <script src="js/09-aerix-wec-2027-data.js?v=7930a6c2" defer></script>
-<script src="js/10-aerix-calendrier.js?v=74682120" defer></script>
+<script src="js/10-aerix-calendrier.js?v=2d8a6b41" defer></script>
 <script src="js/11-aerix-calendrier-admin.js?v=5" defer></script>
 </body>
 </html>
