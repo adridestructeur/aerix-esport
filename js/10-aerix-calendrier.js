@@ -73,8 +73,29 @@
         if (!Array.isArray(dd.events)) dd.events = [];
         return dd;
     }
+    function validTime(v) { const t = Date.parse(v); return isNaN(t) ? 0 : t; }
+    function captureStaticEvents() {
+        if (window.__aerixStaticEvents) return window.__aerixStaticEvents;
+        const d = window.AERIX_WEC_2027;
+        const arr = (d && Array.isArray(d.events)) ? d.events.map(function (e) { return Object.assign({}, e); }) : [];
+        window.__aerixStaticEvents = arr;
+        return arr;
+    }
+    function fallbackById() {
+        const map = {};
+        captureStaticEvents().forEach(function (ev) { if (ev && ev.id) map[ev.id] = ev; });
+        return map;
+    }
+    function normalizeEvent(ev, base) {
+        const out = Object.assign({}, base || {}, ev || {});
+        if (!validTime(out.start)) out.start = (base && base.start) || "";
+        if (!validTime(out.end)) out.end = (base && base.end) || out.start || "";
+        if (!out.image && base && base.image) out.image = base.image;
+        return out;
+    }
     function loadFromFirestore() {
         try {
+            captureStaticEvents();
             if (typeof firebase === "undefined" || !firebase.firestore) return;
             const d = firebase.firestore();
             d.collection("wecEvents").orderBy("start").onSnapshot(function (snap) {
@@ -82,12 +103,17 @@
                 snap.forEach(function (doc) { const data = doc.data(); if (data) { data.id = data.id || doc.id; list.push(data); } });
                 if (list.length) {
                     const dd = getData();
-                    dd.events = list;
-                    if (typeof render === "function") {
-                        const page = document.getElementById("page-calendrier");
-                        if (page && page.classList.contains("active")) render();
+                    const byId = fallbackById();
+                    const merged = list.map(function (ev) { return normalizeEvent(ev, byId[ev.id]); })
+                        .filter(function (ev) { return validTime(ev.start) && validTime(ev.end); });
+                    if (merged.length) {
+                        dd.events = merged;
+                        if (typeof render === "function") {
+                            const page = document.getElementById("page-calendrier");
+                            if (page && page.classList.contains("active")) render();
+                        }
+                        try { window.dispatchEvent(new CustomEvent("aerix-wec-updated")); } catch (e) { if (typeof window.renderHomeWecBanner === "function") window.renderHomeWecBanner(); }
                     }
-                    try { window.dispatchEvent(new CustomEvent("aerix-wec-updated")); } catch (e) { if (typeof window.renderHomeWecBanner === "function") window.renderHomeWecBanner(); }
                 }
             }, function (e) { console.warn("Firestore calendrier indisponible:", e); });
         } catch (e) { console.warn(e); }
@@ -141,6 +167,7 @@
     }
 
     function fmtDateRange(ev) {
+        if (!validTime(ev.start) || !validTime(ev.end)) return "";
         const d1 = new Date(ev.start), d2 = new Date(ev.end);
         const loc = locale(), tz = "Europe/Paris";
         const full = new Intl.DateTimeFormat(loc, { timeZone: tz, day: "numeric", month: "long", year: "numeric" });
@@ -160,7 +187,9 @@
 
     function fmtMonthYear(ev) {
         /* Affichage public : le mois uniquement, sans heure. */
+        if (!validTime(ev && ev.start)) return "";
         var d1 = new Date(ev.start), d2 = new Date(ev.end);
+        if (isNaN(d2.getTime())) d2 = d1;
         var loc = locale(), tz = "Europe/Paris";
         var mo1 = new Intl.DateTimeFormat(loc, { timeZone: tz, month: "long" }).format(d1);
         var mo2 = new Intl.DateTimeFormat(loc, { timeZone: tz, month: "long" }).format(d2);
@@ -394,8 +423,10 @@
         const root = document.getElementById(ROOT_ID);
         if (!root) return;
         const data = getData();
-        const events = (data.events || []).slice().sort(function (a, b) {
-            return new Date(a.start) - new Date(b.start);
+        const events = (data.events || []).filter(function (ev) {
+            return validTime(ev.start) && validTime(ev.end);
+        }).slice().sort(function (a, b) {
+            return validTime(a.start) - validTime(b.start);
         });
         const now = Date.now();
         const season = data.season || "2027";

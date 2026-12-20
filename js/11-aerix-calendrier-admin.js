@@ -37,10 +37,27 @@
     function utcToWall(iso) {
         if (!iso) return "";
         const d = new Date(iso);
+        if (isNaN(d.getTime())) return "";
         const fmt = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false });
         const parts = fmt.formatToParts(d);
         const get = function (t) { const p = parts.find(function (x) { return x.type === t; }); return p ? p.value : ""; };
         return get("year") + "-" + get("month") + "-" + get("day") + "T" + get("hour") + ":" + get("minute");
+    }
+
+    function validTime(v) { const t = Date.parse(v); return isNaN(t) ? 0 : t; }
+    function staticById() {
+        const map = {};
+        const arr = (window.__aerixStaticEvents && Array.isArray(window.__aerixStaticEvents))
+            ? window.__aerixStaticEvents
+            : ((window.AERIX_WEC_2027 && Array.isArray(window.AERIX_WEC_2027.events)) ? window.AERIX_WEC_2027.events : []);
+        arr.forEach(function (ev) { if (ev && ev.id) map[ev.id] = ev; });
+        return map;
+    }
+    function normalizeAdminEvent(ev, base) {
+        const out = Object.assign({}, base || {}, ev || {});
+        if (!validTime(out.start)) out.start = (base && base.start) || "";
+        if (!validTime(out.end)) out.end = (base && base.end) || out.start || "";
+        return out;
     }
 
     async function loadEvents() {
@@ -50,7 +67,11 @@
         try {
             const snap = await d.collection(COLLECTION).orderBy("start").get();
             events = [];
-            snap.forEach(function (doc) { const data = doc.data(); if (data) { data.id = data.id || doc.id; events.push(data); } });
+            const byId = staticById();
+            snap.forEach(function (doc) {
+                const data = doc.data();
+                if (data) { data.id = data.id || doc.id; events.push(normalizeAdminEvent(data, byId[data.id])); }
+            });
             if (status) status.textContent = events.length + " manche(s) chargée(s).";
             renderList();
             if (events.length === 0 && !window.__aerixCalAutoImporting) {
@@ -64,9 +85,12 @@
     }
 
     function adminMonthYear(ev) {
+        if (!validTime(ev && ev.start)) return isFr() ? "Date manquante" : "Missing date";
+        var start = ev.start;
+        var end = validTime(ev.end) ? ev.end : ev.start;
         var loc = isFr() ? "fr-FR" : "en-GB", tz = "Europe/Paris";
-        var f1 = new Intl.DateTimeFormat(loc, { timeZone: tz, month: "long", year: "numeric" }).format(new Date(ev.start));
-        var f2 = new Intl.DateTimeFormat(loc, { timeZone: tz, month: "long", year: "numeric" }).format(new Date(ev.end));
+        var f1 = new Intl.DateTimeFormat(loc, { timeZone: tz, month: "long", year: "numeric" }).format(new Date(start));
+        var f2 = new Intl.DateTimeFormat(loc, { timeZone: tz, month: "long", year: "numeric" }).format(new Date(end));
         return f1 === f2 ? f1 : f1 + " – " + f2;
     }
 
@@ -162,6 +186,14 @@
         const status = document.getElementById("admin-cal-status").value;
         const startWall = document.getElementById("admin-cal-start").value;
         const endWall = document.getElementById("admin-cal-end").value;
+        if (!startWall || !endWall) {
+            toast(isFr() ? "Renseigne les dates de début et de fin." : "Fill in the start and end dates.", "error");
+            return;
+        }
+        if (validTime(wallToUtc(endWall)) < validTime(wallToUtc(startWall))) {
+            toast(isFr() ? "La date de fin doit être après le début." : "The end date must be after the start date.", "error");
+            return;
+        }
         const id = editId || ("r-" + Date.now());
         const ev = {
             id: id,
