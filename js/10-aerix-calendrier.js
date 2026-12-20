@@ -158,17 +158,18 @@
     }
 
     function fmtMonthYear(ev) {
-        const d1 = new Date(ev.start), d2 = new Date(ev.end);
-        const loc = locale(), tz = "Europe/Paris";
-        const m1 = new Intl.DateTimeFormat(loc, { timeZone: tz, month: "long", year: "numeric" }).format(d1);
-        const m2 = new Intl.DateTimeFormat(loc, { timeZone: tz, month: "long", year: "numeric" }).format(d2);
-        if (m1 === m2) return m1;
-        const mo1 = new Intl.DateTimeFormat(loc, { timeZone: tz, month: "long" }).format(d1);
-        const mo2 = new Intl.DateTimeFormat(loc, { timeZone: tz, month: "long" }).format(d2);
-        const y1 = new Intl.DateTimeFormat(loc, { timeZone: tz, year: "numeric" }).format(d1);
-        const y2 = new Intl.DateTimeFormat(loc, { timeZone: tz, year: "numeric" }).format(d2);
+        /* Affichage public : le mois uniquement, sans heure. */
+        var d1 = new Date(ev.start), d2 = new Date(ev.end);
+        var loc = locale(), tz = "Europe/Paris";
+        var mo1 = new Intl.DateTimeFormat(loc, { timeZone: tz, month: "long" }).format(d1);
+        var mo2 = new Intl.DateTimeFormat(loc, { timeZone: tz, month: "long" }).format(d2);
+        var y1 = new Intl.DateTimeFormat(loc, { timeZone: tz, year: "numeric" }).format(d1);
+        var y2 = new Intl.DateTimeFormat(loc, { timeZone: tz, year: "numeric" }).format(d2);
+        mo1 = mo1.charAt(0).toUpperCase() + mo1.slice(1);
+        mo2 = mo2.charAt(0).toUpperCase() + mo2.slice(1);
+        if (mo1 === mo2) return mo1;
         if (y1 === y2) return mo1 + " – " + mo2 + " " + y1;
-        return m1 + " – " + m2;
+        return mo1 + " " + y1 + " – " + mo2 + " " + y2;
     }
 
     function fmtDuration(ev) {
@@ -250,7 +251,6 @@
             '<div class="cal-hero-meta">' +
             '<span class="cal-chip">' + ICON_CAL + fmtMonthYear(next) + '</span>' +
             '<span class="cal-chip">' + esc(next.round) + '</span>' +
-            '<span class="cal-chip">' + esc(fmtDuration(next)) + '</span>' +
             '</div>' +
             '<div class="cal-cd-wrap">' +
             '<div class="cal-cd-label">' + (live ? T("FIN DANS", "ENDS IN") : T("DÉBUT DANS", "STARTS IN")) + '</div>' +
@@ -288,8 +288,7 @@
                 '<div class="cal-card-meta">' +
                 '<span class="cal-flag">' + flagImg(ev.flag) + esc(localizedCountry(ev)) + '</span>' +
                 '<span class="cal-meta-item">' + ICON_CAL + fmtMonthYear(ev) + '</span>' +
-                '<span class="cal-meta-item">' + esc(fmtDuration(ev)) + '</span>' +
-                '</div>' +
+                                '</div>' +
                 '<button type="button" class="cal-ics" data-cal-ics="' + esc(ev.id) + '" aria-label="' + esc(addLabel) + '">' + ICON_PLUS + T("Ajouter à mon agenda", "Add to my calendar") + '</button>' +
                 '</div>' +
                 '</article>' +

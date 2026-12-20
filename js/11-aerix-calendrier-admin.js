@@ -63,6 +63,13 @@
         }
     }
 
+    function adminMonthYear(ev) {
+        var loc = isFr() ? "fr-FR" : "en-GB", tz = "Europe/Paris";
+        var f1 = new Intl.DateTimeFormat(loc, { timeZone: tz, month: "long", year: "numeric" }).format(new Date(ev.start));
+        var f2 = new Intl.DateTimeFormat(loc, { timeZone: tz, month: "long", year: "numeric" }).format(new Date(ev.end));
+        return f1 === f2 ? f1 : f1 + " – " + f2;
+    }
+
     function renderList() {
         const host = document.getElementById("admin-list-calendrier");
         if (!host) return;
@@ -78,7 +85,7 @@
                 '<span class="text-sm font-bold text-white">' + esc((ev.name && (isFr() ? ev.name.fr : ev.name.en)) || "") + '</span>' +
                 '<span class="text-xs text-gray-500">' + esc(ev.circuit) + '</span>' +
                 '</div>' +
-                '<div class="text-xs text-gray-400 mt-1">' + esc(ev.start) + ' → ' + esc(ev.end) + ' · ' + esc(ev.status) + ' · ' + esc(ev.game) + '</div>' +
+                '<div class="text-xs text-gray-400 mt-1">' + esc(adminMonthYear(ev)) + ' · ' + esc(ev.status) + ' · ' + esc(ev.game) + '</div>' +
                 '</div>' +
                 (ev.image ? '<img src="' + esc(ev.image) + '" alt="" class="w-16 h-10 object-cover rounded-lg border border-white/10">' : '') +
                 '<div class="flex gap-2">' +

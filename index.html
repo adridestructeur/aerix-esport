@@ -245,12 +245,12 @@
                 <button id="nav-effectifs" data-site-nav-label="effectifs" onclick="navigate('effectifs')" class="nav-btn hover:text-white" data-i18n="nav_effectifs">Effectifs</button>
                 <button id="nav-palmares" data-site-nav-label="palmares" onclick="navigate('palmares')" class="nav-btn hover:text-white" data-i18n="nav_palmares">Palmarès</button>
                 <button id="nav-competition" data-site-nav-label="competition" onclick="navigate('competition')" class="nav-btn hover:text-white" data-i18n="nav_competition">Compétition</button>
-                <button id="nav-calendrier" onclick="navigate('calendrier')" class="nav-btn hover:text-white" data-i18n="nav_calendrier">Calendrier</button>
+                <button id="nav-calendrier" data-site-nav-label="calendrier" onclick="navigate('calendrier')" class="nav-btn hover:text-white" data-i18n="nav_calendrier">Calendrier</button>
                 <button id="nav-tournoi" data-site-nav-label="tournoi" onclick="navigate('tournoi')" class="nav-btn hover:text-white">Tournoi</button>
                 <button id="nav-performance" data-site-nav-label="performance" onclick="navigate('performance')" class="nav-btn hover:text-white" data-i18n="nav_performance">Performance</button>
                 <button id="nav-partenaires" data-site-nav-label="partenaires" onclick="navigate('partenaires')" class="nav-btn hover:text-white" data-i18n="nav_partenaires">Partenaires</button>
                 <button id="nav-boutique" data-site-nav-label="boutique" onclick="navigate('boutique')" class="nav-btn hover:text-white" data-i18n="nav_boutique">Boutique</button>
-                <button id="nav-avent" onclick="navigate('avent')" class="nav-btn hover:text-white"><span data-xm-label="avent">🎄 Avent</span></button>
+                <button id="nav-avent" data-site-nav-label="avent" onclick="navigate('avent')" class="nav-btn hover:text-white"><span data-xm-label="avent">🎄 Avent</span></button>
                 <button id="nav-coaching" data-site-nav-label="coaching" onclick="openCoachingModal()" class="nav-btn hover:text-white" data-i18n="nav_coaching">Coaching</button>
                 <button id="nav-more" type="button" onclick="toggleMoreMenu(event)" class="nav-btn hover:text-white flex items-center gap-1" aria-haspopup="true" aria-expanded="false"><span>Plus</span><span class="text-[10px]">▾</span></button>
             </div>
@@ -366,22 +366,45 @@
                 </div>
             </div>
             
-            <!-- Cards Accueil -->
-            <div class="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-8 mt-12 reveal">
-                <div class="glass-panel p-8 rounded-3xl flex flex-col items-start border-t-2 border-t-aerix-purple/30">
-                    <div class="w-12 h-12 bg-aerix-purple/10 border border-aerix-purple/30 rounded-2xl flex items-center justify-center text-aerix-purple mb-6 font-bold text-xl shadow-[inset_0_0_10px_rgba(139,92,246,0.2)]">01</div>
-                    <h4 class="text-xl font-bold text-white mb-3" data-i18n="card_1_title">Former nos joueurs</h4>
-                    <p class="text-gray-400 text-sm leading-relaxed" data-i18n="card_1_desc">Offrir un cadre d'entraînement rigoureux et un encadrement technique de pointe pour révéler les talents de demain.</p>
+            <!-- Trois piliers AERIX -->
+            <div class="max-w-6xl mx-auto mt-12 reveal">
+                <div class="text-center mb-8">
+                    <div class="text-xs font-bold text-aerix-purple uppercase tracking-widest">AERIX ESPORT</div>
+                    <h3 class="text-3xl md:text-4xl font-black text-white mt-2" data-i18n="pillars_title">Trois piliers, une seule ambition</h3>
+                    <p class="text-gray-400 text-sm md:text-base mt-3 max-w-2xl mx-auto" data-i18n="pillars_desc">Chaque pilier pousse nos joueurs plus haut, sur Rocket League comme en sim racing.</p>
                 </div>
-                <div class="glass-panel p-8 rounded-3xl flex flex-col items-start border-t-2 border-t-aerix-rl/30">
-                    <div class="w-12 h-12 bg-aerix-rl/10 border border-aerix-rl/30 rounded-2xl flex items-center justify-center text-aerix-rl mb-6 font-bold text-xl shadow-[inset_0_0_10px_rgba(14,165,233,0.2)]">02</div>
-                    <h4 class="text-xl font-bold text-white mb-3" data-i18n="card_2_title">Performance & Élite</h4>
-                    <p class="text-gray-400 text-sm leading-relaxed" data-i18n="card_2_desc">Viser les sommets dans les compétitions majeures sur Rocket League et les circuits d'endurance virtuels.</p>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="glass-panel p-7 rounded-3xl flex flex-col items-start border-t-2 border-t-aerix-purple/30">
+                        <div class="w-12 h-12 bg-aerix-purple/10 border border-aerix-purple/30 rounded-2xl flex items-center justify-center text-aerix-purple mb-6 font-bold text-xl shadow-[inset_0_0_10px_rgba(139,92,246,0.2)]">01</div>
+                        <h4 class="text-xl font-bold text-white mb-3" data-i18n="card_1_title">Former nos joueurs</h4>
+                        <p class="text-gray-400 text-sm leading-relaxed" data-i18n="card_1_desc">Offrir un cadre d'entraînement rigoureux et un encadrement technique de pointe pour révéler les talents de demain.</p>
+                    </div>
+                    <div class="glass-panel p-7 rounded-3xl flex flex-col items-start border-t-2 border-t-aerix-rl/30">
+                        <div class="w-12 h-12 bg-aerix-rl/10 border border-aerix-rl/30 rounded-2xl flex items-center justify-center text-aerix-rl mb-6 font-bold text-xl shadow-[inset_0_0_10px_rgba(14,165,233,0.2)]">02</div>
+                        <h4 class="text-xl font-bold text-white mb-3" data-i18n="card_2_title">Performance & Élite</h4>
+                        <p class="text-gray-400 text-sm leading-relaxed" data-i18n="card_2_desc">Viser les sommets dans les compétitions majeures sur Rocket League et les circuits d'endurance virtuels.</p>
+                    </div>
+                    <div class="glass-panel p-7 rounded-3xl flex flex-col items-start border-t-2 border-t-aerix-lmu/30">
+                        <div class="w-12 h-12 bg-aerix-lmu/10 border border-aerix-lmu/30 rounded-2xl flex items-center justify-center text-aerix-lmu mb-6 font-bold text-xl shadow-[inset_0_0_10px_rgba(249,115,22,0.2)]">03</div>
+                        <h4 class="text-xl font-bold text-white mb-3" data-i18n="card_3_title">Esprit d'équipe</h4>
+                        <p class="text-gray-400 text-sm leading-relaxed" data-i18n="card_3_desc">Cohésion, communication stratégique et la force d'un collectif uni pour surmonter tous les défis.</p>
+                    </div>
                 </div>
-                <div class="glass-panel p-8 rounded-3xl flex flex-col items-start border-t-2 border-t-aerix-lmu/30">
-                    <div class="w-12 h-12 bg-aerix-lmu/10 border border-aerix-lmu/30 rounded-2xl flex items-center justify-center text-aerix-lmu mb-6 font-bold text-xl shadow-[inset_0_0_10px_rgba(249,115,22,0.2)]">03</div>
-                    <h4 class="text-xl font-bold text-white mb-3" data-i18n="card_3_title">Esprit d'équipe</h4>
-                    <p class="text-gray-400 text-sm leading-relaxed" data-i18n="card_3_desc">Cohésion, communication stratégique et la force d'un collectif uni pour surmonter tous les défis.</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-8">
+                    <a href="mailto:contact.aerixesport@gmail.com" class="glass-panel rounded-2xl p-5 flex items-center justify-between gap-4 hover:border-aerix-purple/60 transition">
+                        <div>
+                            <div class="text-xs font-bold uppercase tracking-widest text-aerix-purple" data-i18n="cta_team_kicker">Rejoindre</div>
+                            <div class="text-white font-bold mt-1" data-i18n="cta_team">Intégrer une équipe AERIX</div>
+                        </div>
+                        <span class="text-white text-xl" aria-hidden="true">→</span>
+                    </a>
+                    <a href="https://discord.gg/dJcHwYT4HY" target="_blank" rel="noopener noreferrer" class="glass-panel rounded-2xl p-5 flex items-center justify-between gap-4 hover:border-aerix-purple/60 transition">
+                        <div>
+                            <div class="text-xs font-bold uppercase tracking-widest text-aerix-purple">Discord</div>
+                            <div class="text-white font-bold mt-1" data-i18n="cta_discord">Rejoindre la communauté AERIX</div>
+                        </div>
+                        <span class="text-white text-xl" aria-hidden="true">→</span>
+                    </a>
                 </div>
             </div>
 
@@ -1162,10 +1185,13 @@
                         <label class="flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 p-3"><input type="checkbox" data-site-section="effectifs" class="accent-purple-500 w-4 h-4"><span class="text-sm text-white">Effectifs</span></label>
                         <label class="flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 p-3"><input type="checkbox" data-site-section="palmares" class="accent-purple-500 w-4 h-4"><span class="text-sm text-white">Palmarès</span></label>
                         <label class="flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 p-3"><input type="checkbox" data-site-section="competition" class="accent-purple-500 w-4 h-4"><span class="text-sm text-white">Compétition</span></label>
+                        <label class="flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 p-3"><input type="checkbox" data-site-section="calendrier" class="accent-purple-500 w-4 h-4"><span class="text-sm text-white">Calendrier</span></label>
                         <label class="flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 p-3"><input type="checkbox" data-site-section="tournoi" class="accent-purple-500 w-4 h-4"><span class="text-sm text-white">Tournoi</span></label>
                         <label class="flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 p-3"><input type="checkbox" data-site-section="performance" class="accent-purple-500 w-4 h-4"><span class="text-sm text-white">Performance</span></label>
                         <label class="flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 p-3"><input type="checkbox" data-site-section="partenaires" class="accent-purple-500 w-4 h-4"><span class="text-sm text-white">Partenaires</span></label>
                         <label class="flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 p-3"><input type="checkbox" data-site-section="boutique" class="accent-purple-500 w-4 h-4"><span class="text-sm text-white">Boutique</span></label>
+                        <label class="flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 p-3"><input type="checkbox" data-site-section="avent" class="accent-purple-500 w-4 h-4"><span class="text-sm text-white">Avent</span></label>
+                        <label class="flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 p-3"><input type="checkbox" data-site-section="giveaway" class="accent-purple-500 w-4 h-4"><span class="text-sm text-white">Giveaway</span></label>
                         <label class="flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 p-3"><input type="checkbox" data-site-section="annonces" class="accent-purple-500 w-4 h-4"><span class="text-sm text-white">Actualités</span></label>
                         <label class="flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 p-3"><input type="checkbox" data-site-section="media" class="accent-purple-500 w-4 h-4"><span class="text-sm text-white">Média</span></label>
                         <label class="flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 p-3"><input type="checkbox" data-site-section="coaching" class="accent-purple-500 w-4 h-4"><span class="text-sm text-white">Coaching</span></label>
@@ -1174,7 +1200,7 @@
                 </section>
                 <section class="glass-panel rounded-2xl p-5 md:p-7 space-y-4">
                     <div><h4 class="text-lg font-black text-white">Renommer les onglets</h4><p class="text-sm text-gray-400 mt-1">Personnalise les libellés visibles dans la navigation. Cette fonction est réservée au Owner.</p></div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"><label class="text-xs text-gray-400">Histoire<input data-site-nav-input="histoire" maxlength="32" class="mt-1 w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm"></label><label class="text-xs text-gray-400">Effectifs<input data-site-nav-input="effectifs" maxlength="32" class="mt-1 w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm"></label><label class="text-xs text-gray-400">Palmarès<input data-site-nav-input="palmares" maxlength="32" class="mt-1 w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm"></label><label class="text-xs text-gray-400">Compétition<input data-site-nav-input="competition" maxlength="32" class="mt-1 w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm"></label><label class="text-xs text-gray-400">Tournoi<input data-site-nav-input="tournoi" maxlength="32" class="mt-1 w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm"></label><label class="text-xs text-gray-400">Performance<input data-site-nav-input="performance" maxlength="32" class="mt-1 w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm"></label><label class="text-xs text-gray-400">Partenaires<input data-site-nav-input="partenaires" maxlength="32" class="mt-1 w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm"></label><label class="text-xs text-gray-400">Boutique<input data-site-nav-input="boutique" maxlength="32" class="mt-1 w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm"></label><label class="text-xs text-gray-400">Annonces<input data-site-nav-input="annonces" maxlength="32" class="mt-1 w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm"></label><label class="text-xs text-gray-400">Média<input data-site-nav-input="media" maxlength="32" class="mt-1 w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm"></label><label class="text-xs text-gray-400">Coaching<input data-site-nav-input="coaching" maxlength="32" class="mt-1 w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm"></label></div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"><label class="text-xs text-gray-400">Histoire<input data-site-nav-input="histoire" maxlength="32" class="mt-1 w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm"></label><label class="text-xs text-gray-400">Effectifs<input data-site-nav-input="effectifs" maxlength="32" class="mt-1 w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm"></label><label class="text-xs text-gray-400">Palmarès<input data-site-nav-input="palmares" maxlength="32" class="mt-1 w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm"></label><label class="text-xs text-gray-400">Compétition<input data-site-nav-input="competition" maxlength="32" class="mt-1 w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm"></label><label class="text-xs text-gray-400">Calendrier<input data-site-nav-input="calendrier" maxlength="32" class="mt-1 w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm"></label><label class="text-xs text-gray-400">Tournoi<input data-site-nav-input="tournoi" maxlength="32" class="mt-1 w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm"></label><label class="text-xs text-gray-400">Performance<input data-site-nav-input="performance" maxlength="32" class="mt-1 w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm"></label><label class="text-xs text-gray-400">Partenaires<input data-site-nav-input="partenaires" maxlength="32" class="mt-1 w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm"></label><label class="text-xs text-gray-400">Boutique<input data-site-nav-input="boutique" maxlength="32" class="mt-1 w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm"></label><label class="text-xs text-gray-400">Avent<input data-site-nav-input="avent" maxlength="32" class="mt-1 w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm"></label><label class="text-xs text-gray-400">Giveaway<input data-site-nav-input="giveaway" maxlength="32" class="mt-1 w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm"></label><label class="text-xs text-gray-400">Annonces<input data-site-nav-input="annonces" maxlength="32" class="mt-1 w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm"></label><label class="text-xs text-gray-400">Média<input data-site-nav-input="media" maxlength="32" class="mt-1 w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm"></label><label class="text-xs text-gray-400">Coaching<input data-site-nav-input="coaching" maxlength="32" class="mt-1 w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm"></label></div>
                     <button type="button" onclick="saveSiteSettings()" class="px-5 py-3 rounded-xl bg-aerix-purple text-white text-sm font-black hover:opacity-90">Enregistrer les noms des onglets</button>
                 </section>
                 <section class="glass-panel rounded-2xl p-5 md:p-7 space-y-4 border border-aerix-purple/25">
@@ -1942,7 +1968,7 @@
     </div>
 
     <!-- SCRIPTS CORE -->
-    <script src="js/01-app.js?v=ef5210a2" defer></script>
+    <script src="js/01-app.js?v=ef5210a4" defer></script>
     <script src="js/02-app.js?v=1a7c3fe5" defer></script>
     <link rel="stylesheet" href="css/late.css?v=8430a9c0">
     <div id="site-maintenance-overlay" class="hidden fixed inset-0 z-[99999] items-center justify-center p-6 bg-[#050505] text-center" role="status" aria-live="polite">
@@ -1987,8 +2013,8 @@
 <script src="js/07-aerix-polls-js.js?v=a2577fc7" defer></script>
 <script src="js/08-aerix-audit-2026-12-js.js?v=a05f7f7c" defer></script>
 <script src="js/09-aerix-wec-2027-data.js?v=7930a6c2" defer></script>
-<script src="js/10-aerix-calendrier.js?v=7468211f" defer></script>
-<script src="js/11-aerix-calendrier-admin.js?v=4" defer></script>
+<script src="js/10-aerix-calendrier.js?v=74682120" defer></script>
+<script src="js/11-aerix-calendrier-admin.js?v=5" defer></script>
 </body>
 </html>
 
